@@ -6,4 +6,4 @@
 
 ## Reporting Vulnerabilities
 
-Report suspected security issues or R4 rule bypasses privately via GitHub Security Advisories on `https://github.com/adpaolucci/guap-e2e`.
+Report suspected security issues or R4 rule bypasses privately via GitHub Security Advisories on `https://github.com/TitanHold/guap-e2e`.

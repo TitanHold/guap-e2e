@@ -8,7 +8,7 @@ edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
 homepage = "https://guap.ca/guap-e2e/"
-repository = "https://github.com/adpaolucci/guap-e2e"
+repository = "https://github.com/TitanHold/guap-e2e"
 
 [workspace.dependencies]
 e2e-fixtures = { path = "crates/e2e-fixtures" }
