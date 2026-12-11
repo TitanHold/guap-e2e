@@ -3,7 +3,7 @@
 - **Status**: PASS (M6 GATE GREEN)
 - **Generated At**: `2026-12-02T00:42:15Z`
 - **Target Workspace Filter**: `all`
-- **GUAP Root**: `c:\Users\andre\AntiWorkspace\GUAP`
+- **GUAP Root**: `<GUAP_ROOT>`
 - **Catalog Coverage Target**: `34` feature groups, `236` discrete items
 
 ## Synthetic Fixtures
@@ -96,6 +96,6 @@
 - **Crates Scanned**: `200`
 - **Violations**: `0`
 - **Baseline Notes**:
-  - R4-BASELINE-CHROME: pre-existing baseline file present: c:\Users\andre\AntiWorkspace\GUAP\chrome2rust\crates/chrome2rust-forensics/src/logins.rs
-  - R4-BASELINE-CHROME: pre-existing baseline file verified DPAPI classification-only (CryptUnprotectData=false, dpapi_decrypted=false): c:\Users\andre\AntiWorkspace\GUAP\chrome2rust\crates/chrome2rust-core/src/crypto.rs
+  - R4-BASELINE-CHROME: pre-existing baseline file present: <GUAP_ROOT>/chrome2rust/crates/chrome2rust-forensics/src/logins.rs
+  - R4-BASELINE-CHROME: pre-existing baseline file verified DPAPI classification-only (CryptUnprotectData=false, dpapi_decrypted=false): <GUAP_ROOT>/chrome2rust/crates/chrome2rust-core/src/crypto.rs
 

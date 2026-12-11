@@ -252,6 +252,19 @@ fn format_human_summary(report: &UnifiedE2eReport) -> String {
     out
 }
 
+fn sanitize_guap_root_text(text: &str, guap_root: &str) -> String {
+    let trimmed = guap_root.trim_end_matches(['/', '\\']);
+    if trimmed.is_empty() {
+        return text.to_string();
+    }
+    let slash_norm = trimmed.replace('\\', "/");
+    let mut out = text.replace(trimmed, "<GUAP_ROOT>");
+    if slash_norm != trimmed {
+        out = out.replace(&slash_norm, "<GUAP_ROOT>");
+    }
+    out.replace("<GUAP_ROOT>\\", "<GUAP_ROOT>/")
+}
+
 fn format_test_ready_markdown(report: &UnifiedE2eReport) -> String {
     let mut md = String::new();
     let status = if report.overall_passed {
@@ -263,7 +276,7 @@ fn format_test_ready_markdown(report: &UnifiedE2eReport) -> String {
     md.push_str(&format!("- **Status**: {status}\n"));
     md.push_str(&format!("- **Generated At**: `{}`\n", report.generated_at));
     md.push_str(&format!("- **Target Workspace Filter**: `{}`\n", report.target));
-    md.push_str(&format!("- **GUAP Root**: `{}`\n", report.guap_root));
+    md.push_str("- **GUAP Root**: `<GUAP_ROOT>`\n");
     md.push_str(&format!(
         "- **Catalog Coverage Target**: `{}` feature groups, `{}` discrete items\n\n",
         report.catalog_feature_groups, report.catalog_items
@@ -337,7 +350,8 @@ fn format_test_ready_markdown(report: &UnifiedE2eReport) -> String {
         if !r4.baseline_notes.is_empty() {
             md.push_str("- **Baseline Notes**:\n");
             for note in &r4.baseline_notes {
-                md.push_str(&format!("  - {note}\n"));
+                let clean = sanitize_guap_root_text(note, &report.guap_root);
+                md.push_str(&format!("  - {clean}\n"));
             }
         }
         md.push('\n');
@@ -560,6 +574,36 @@ mod tests {
         let md = format_test_ready_markdown(&report);
         assert!(md.contains("PASS (M6 GATE GREEN)"));
         assert!(md.contains("`net2rust`"));
+        assert!(md.contains("- **GUAP Root**: `<GUAP_ROOT>`"));
+    }
+
+    #[test]
+    fn format_test_ready_markdown_redacts_host_guap_root_in_baseline_notes() {
+        let root_win = r"c:\Users\alice\Work\GUAP";
+        let r4_ok = R4Report {
+            passed: true,
+            files_scanned: 10,
+            crates_scanned: 2,
+            violations: vec![],
+            baseline_notes: vec![format!(
+                "R4-BASELINE-CHROME: pre-existing baseline file present: {root_win}\\chrome2rust\\crates/chrome2rust-forensics/src/logins.rs"
+            )],
+        };
+        let report = UnifiedE2eReport {
+            schema_version: 1,
+            generated_at: "2026-12-11T00:00:00Z".into(),
+            guap_root: root_win.into(),
+            target: "all".into(),
+            overall_passed: true,
+            catalog_feature_groups: 34,
+            catalog_items: 236,
+            fixture_verification: None,
+            tier_report: None,
+            r4_report: Some(r4_ok),
+        };
+        let md = format_test_ready_markdown(&report);
+        assert!(!md.contains("Users\\alice"));
+        assert!(md.contains("<GUAP_ROOT>/chrome2rust\\crates/chrome2rust-forensics/src/logins.rs"));
     }
 
     #[test]
