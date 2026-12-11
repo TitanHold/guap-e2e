@@ -1,7 +1,7 @@
 # `guap-e2e` — Unified 4-Tier E2E Test Harness, Synthetic Fixtures & R4 Compliance Scanner
 
 > [!WARNING]
-> **Status: Active Development — Not Ready for Public Use.** GUAP and `guap-e2e` are currently under active development; APIs, CLI flags, profiles, and packaging formats are subject to change and are not yet ready for production or public use.
+> **Status: Alpha — Active Development, Not Ready for Public Use.** GUAP and `guap-e2e` are currently under active development; APIs, CLI flags, profiles, and packaging formats are subject to change and are not yet ready for production or public use. Beta builds are planned for Q1 2027.
 
 Part of the **GUAP** Ecosystem (`guap.ca`) • [**Ecosystem Hub: https://guap.ca**](https://guap.ca) • [**Project Wiki**](https://github.com/TitanHold/guap-e2e/wiki)
 
