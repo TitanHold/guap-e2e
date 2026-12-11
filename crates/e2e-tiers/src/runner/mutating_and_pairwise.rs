@@ -14,8 +14,7 @@ pub(crate) fn verify_suite_mutating_gate(
     } else {
         None
     };
-    let (spawn_args, envs_owned) =
-        mcp_spawn_args_and_env(fg.workspace, gac_tmp.as_ref().map(|t| t.path()));
+    let (spawn_args, envs_owned) = mcp_spawn_args_and_env(fg.workspace, gac_tmp.as_ref().map(|t| t.path()));
     let env_refs: Vec<(&str, &str)> = envs_owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
     let mut mcp = McpSession::spawn(&bin, spawn_args, &env_refs)?;
     mcp.initialize()?;
@@ -30,9 +29,7 @@ pub(crate) fn verify_suite_mutating_gate(
                     continue;
                 }
                 let ann = t.get("annotations");
-                let ro = ann
-                    .and_then(|a| a.get("readOnlyHint"))
-                    .and_then(Value::as_bool);
+                let ro = ann.and_then(|a| a.get("readOnlyHint")).and_then(Value::as_bool);
                 let dest = ann
                     .and_then(|a| a.get("destructiveHint"))
                     .and_then(Value::as_bool)
@@ -88,15 +85,10 @@ pub(crate) fn verify_suite_mutating_gate(
             let tool = listed
                 .iter()
                 .find(|t| t.get("name").and_then(Value::as_str) == Some(spec.tool_id))
-                .with_context(|| {
-                    format!(
-                        "mutating MCP tool '{}' missing from tools/list",
-                        spec.tool_id
-                    )
-                })?;
-            let ann = tool.get("annotations").with_context(|| {
-                format!("mutating MCP tool '{}' missing annotations", spec.tool_id)
-            })?;
+                .with_context(|| format!("mutating MCP tool '{}' missing from tools/list", spec.tool_id))?;
+            let ann = tool
+                .get("annotations")
+                .with_context(|| format!("mutating MCP tool '{}' missing annotations", spec.tool_id))?;
             ensure!(
                 ann.get("destructiveHint").and_then(Value::as_bool) == Some(true)
                     && ann.get("readOnlyHint").and_then(Value::as_bool) != Some(true),
@@ -108,10 +100,7 @@ pub(crate) fn verify_suite_mutating_gate(
             let call_args = build_mutating_args(spec, &fixture_path);
             let resp = mcp.tools_call(spec.tool_id, call_args)?;
             let code = resp.pointer("/error/code").and_then(Value::as_i64);
-            let msg = resp
-                .pointer("/error/message")
-                .and_then(Value::as_str)
-                .unwrap_or("");
+            let msg = resp.pointer("/error/message").and_then(Value::as_str).unwrap_or("");
             ensure!(
                 code == Some(-32003),
                 "mutating tool '{}' under ReadOnlyOnly policy expected JSON-RPC -32003, got {resp}",
@@ -141,14 +130,10 @@ pub(crate) fn verify_suite_mutating_gate(
             assert_jsonrpc_error_code(
                 &invalid_dry_resp,
                 INVALID_PARAMS_CODE,
-                &format!(
-                    "{} --dry-run-only schema check on '{}'",
-                    fg.name, spec.tool_id
-                ),
+                &format!("{} --dry-run-only schema check on '{}'", fg.name, spec.tool_id),
             )?;
 
-            let bad_rb =
-                dry_mcp.guap_rollback(json!({ "snapshot": "malformed", "dry_run": true }))?;
+            let bad_rb = dry_mcp.guap_rollback(json!({ "snapshot": "malformed", "dry_run": true }))?;
             assert_jsonrpc_error_code(
                 &bad_rb,
                 INVALID_PARAMS_CODE,
@@ -191,8 +176,7 @@ pub(crate) fn build_invalid_mutating_args_for_schema(tool: &Value) -> Value {
         .get("required")
         .and_then(Value::as_array)
         .is_some_and(|arr| !arr.is_empty());
-    let rejects_additional =
-        schema.get("additionalProperties").and_then(Value::as_bool) == Some(false);
+    let rejects_additional = schema.get("additionalProperties").and_then(Value::as_bool) == Some(false);
     if has_required || rejects_additional {
         obj.insert("__bogus_e2e".to_string(), json!(1));
         return Value::Object(obj);
@@ -329,10 +313,7 @@ pub(crate) fn verify_net2rust_radio_r4_redaction(
         )?;
 
         let csv_str = verify_suite_export_and_custody(fg, item_idx, cfg, session)?;
-        check_no_r4_secret_leak(
-            &format!("{label_prefix} exported CSV ({})", it.mcp_tool),
-            &csv_str,
-        )?;
+        check_no_r4_secret_leak(&format!("{label_prefix} exported CSV ({})", it.mcp_tool), &csv_str)?;
 
         let mcp_args = build_mcp_readonly_args(it, &cfg.fixtures)?;
         let resp = mcp.tools_call(it.mcp_tool, mcp_args)?;
@@ -442,14 +423,7 @@ pub(crate) fn run_tier3_pairwise(
                 "T3-04" => {
                     let n = run_guap_kit_cargo_test_checked(
                         session,
-                        &[
-                            "test",
-                            "--offline",
-                            "-p",
-                            "guap-export",
-                            "--test",
-                            "export_and_merkle",
-                        ],
+                        &["test", "--offline", "-p", "guap-export", "--test", "export_and_merkle"],
                         6,
                     )?;
                     Ok(CheckOutcome::Pass(format!(
@@ -651,10 +625,7 @@ pub(crate) fn validate_mcp_tool_array(
             .with_context(|| format!("{suite_label} tool '{name}' missing annotations"))?;
         ensure!(
             ann.get("readOnlyHint").and_then(Value::as_bool).is_some()
-                && ann
-                    .get("destructiveHint")
-                    .and_then(Value::as_bool)
-                    .is_some(),
+                && ann.get("destructiveHint").and_then(Value::as_bool).is_some(),
             "{suite_label} tool '{name}' missing readOnlyHint/destructiveHint booleans"
         );
         map.insert(name.to_string(), tool.clone());
@@ -676,18 +647,10 @@ pub(crate) fn run_ecosystem_manifest_check(
     }
     let meta_val: Value = serde_json::from_slice(&std::fs::read(ws_dir.join("metadata.json"))?)
         .with_context(|| format!("{} metadata.json is not valid JSON", fg.name))?;
-    ensure!(
-        meta_val.is_object(),
-        "{} metadata.json must be a JSON object",
-        fg.name
-    );
+    ensure!(meta_val.is_object(), "{} metadata.json must be a JSON object", fg.name);
     let mcp_val: Value = serde_json::from_slice(&std::fs::read(ws_dir.join("mcp.json"))?)
         .with_context(|| format!("{} mcp.json is not valid JSON", fg.name))?;
-    ensure!(
-        mcp_val.is_object(),
-        "{} mcp.json must be a JSON object",
-        fg.name
-    );
+    ensure!(mcp_val.is_object(), "{} mcp.json must be a JSON object", fg.name);
 
     if fg.workspace == TargetWorkspace::Mail2Mail {
         ensure!(
@@ -695,8 +658,7 @@ pub(crate) fn run_ecosystem_manifest_check(
             "mail2mail missing pyproject.toml or mail2mcp.py"
         );
         return Ok(CheckOutcome::Pass(
-            "mail2mail pyproject.toml, mail2mcp.py, metadata.json, mcp.json, LICENSE, SECURITY.md verified"
-                .to_string(),
+            "mail2mail pyproject.toml, mail2mcp.py, metadata.json, mcp.json, LICENSE, SECURITY.md verified".to_string(),
         ));
     }
 
@@ -708,22 +670,12 @@ pub(crate) fn run_ecosystem_manifest_check(
         ws_dir.display()
     );
     if !cfg.skip_cargo_build {
-        let crate_toml = ws_dir
-            .join("crates")
-            .join(fg.domain_crate)
-            .join("Cargo.toml");
+        let crate_toml = ws_dir.join("crates").join(fg.domain_crate).join("Cargo.toml");
         if crate_toml.is_file() {
             let needs_test_support = fg.domain_crate == "winctl2rust-cmd"
                 && std::fs::read_to_string(&crate_toml).is_ok_and(|s| s.contains("test-support"));
             let test_args: Vec<&str> = if needs_test_support {
-                vec![
-                    "test",
-                    "--offline",
-                    "-p",
-                    fg.domain_crate,
-                    "--features",
-                    "test-support",
-                ]
+                vec!["test", "--offline", "-p", fg.domain_crate, "--features", "test-support"]
             } else {
                 vec!["test", "--offline", "-p", fg.domain_crate]
             };
@@ -784,8 +736,7 @@ pub(crate) fn run_ecosystem_help_check(
                 );
             }
             Ok(CheckOutcome::Pass(
-                "robocopy2rust --help discovered presets, build, parse, decode, and mcp"
-                    .to_string(),
+                "robocopy2rust --help discovered presets, build, parse, decode, and mcp".to_string(),
             ))
         }
         TargetWorkspace::Mail2Mail => {
@@ -836,8 +787,8 @@ pub(crate) fn run_ecosystem_mcp_tools_check(
                 "guap mcp --tools failed: {}",
                 truncate_preview(&out.stderr, 250)
             );
-            let tools: Vec<Value> = serde_json::from_str(&out.stdout)
-                .context("guap mcp --tools stdout is not JSON array")?;
+            let tools: Vec<Value> =
+                serde_json::from_str(&out.stdout).context("guap mcp --tools stdout is not JSON array")?;
             let compact_len = serde_json::to_string(&tools)?.len();
             ensure!(
                 compact_len < 4800,
@@ -872,22 +823,15 @@ pub(crate) fn run_ecosystem_mcp_tools_check(
             for ro in ["robocopy2rust_environment", "robocopy2rust_presets"] {
                 let tool = map.get(ro).with_context(|| format!("missing {ro}"))?;
                 ensure!(
-                    tool.pointer("/annotations/readOnlyHint")
-                        .and_then(Value::as_bool)
-                        == Some(true),
+                    tool.pointer("/annotations/readOnlyHint").and_then(Value::as_bool) == Some(true),
                     "robocopy2rust '{ro}' readOnlyHint != true"
                 );
             }
             for mut_t in ["robocopy2rust_run", "robocopy2rust_profiles"] {
                 let tool = map.get(mut_t).with_context(|| format!("missing {mut_t}"))?;
                 ensure!(
-                    tool.pointer("/annotations/readOnlyHint")
-                        .and_then(Value::as_bool)
-                        == Some(false)
-                        && tool
-                            .pointer("/annotations/destructiveHint")
-                            .and_then(Value::as_bool)
-                            == Some(true),
+                    tool.pointer("/annotations/readOnlyHint").and_then(Value::as_bool) == Some(false)
+                        && tool.pointer("/annotations/destructiveHint").and_then(Value::as_bool) == Some(true),
                     "robocopy2rust '{mut_t}' expected readOnlyHint=false, destructiveHint=true"
                 );
             }
@@ -908,8 +852,8 @@ pub(crate) fn run_ecosystem_mcp_tools_check(
                 "mail2mcp.py --tools failed: {}",
                 truncate_preview(&out.stderr, 250)
             );
-            let tools: Vec<Value> = serde_json::from_str(&out.stdout)
-                .context("mail2mcp.py --tools stdout is not JSON array")?;
+            let tools: Vec<Value> =
+                serde_json::from_str(&out.stdout).context("mail2mcp.py --tools stdout is not JSON array")?;
             let map = validate_mcp_tool_array(&tools, 8, "mail2mail")?;
             for ro in [
                 "mail2mail_info",
@@ -919,9 +863,7 @@ pub(crate) fn run_ecosystem_mcp_tools_check(
             ] {
                 let tool = map.get(ro).with_context(|| format!("missing {ro}"))?;
                 ensure!(
-                    tool.pointer("/annotations/readOnlyHint")
-                        .and_then(Value::as_bool)
-                        == Some(true),
+                    tool.pointer("/annotations/readOnlyHint").and_then(Value::as_bool) == Some(true),
                     "mail2mail '{ro}' readOnlyHint != true"
                 );
             }
@@ -933,9 +875,7 @@ pub(crate) fn run_ecosystem_mcp_tools_check(
             ] {
                 let tool = map.get(mut_t).with_context(|| format!("missing {mut_t}"))?;
                 ensure!(
-                    tool.pointer("/annotations/readOnlyHint")
-                        .and_then(Value::as_bool)
-                        == Some(false),
+                    tool.pointer("/annotations/readOnlyHint").and_then(Value::as_bool) == Some(false),
                     "mail2mail '{mut_t}' readOnlyHint != false"
                 );
             }
@@ -961,8 +901,7 @@ pub(crate) fn run_ecosystem_mcp_readonly_check(
             };
             let tmp = TempDir::new()?;
             let state_str = tmp.path().join("state").display().to_string();
-            let mut mcp =
-                McpSession::spawn(&bin, &["--offline", "--state-dir", &state_str, "mcp"], &[])?;
+            let mut mcp = McpSession::spawn(&bin, &["--offline", "--state-dir", &state_str, "mcp"], &[])?;
             mcp.initialize()?;
             mcp.ping()?;
             let listed = mcp.tools_list()?;
@@ -987,10 +926,7 @@ pub(crate) fn run_ecosystem_mcp_readonly_check(
             mcp.initialize()?;
             mcp.ping()?;
             let listed = mcp.tools_list()?;
-            ensure!(
-                listed.len() == 9,
-                "robocopy2rust tools/list expected 9 tools"
-            );
+            ensure!(listed.len() == 9, "robocopy2rust tools/list expected 9 tools");
             for (tool, args) in [
                 ("robocopy2rust_environment", json!({})),
                 ("robocopy2rust_presets", json!({})),
@@ -1020,10 +956,7 @@ pub(crate) fn run_ecosystem_mcp_readonly_check(
             let info_txt = assert_tool_call_ok(&info_resp, "mail2mail_info")?;
             let _: Value = serde_json::from_str(&info_txt)?;
             let eml_path = cfg.fixtures.mail_dir.join("sample_attachment.eml");
-            let sniff_resp = mcp.tools_call(
-                "mail2mail_sniff",
-                json!({ "path": eml_path.display().to_string() }),
-            )?;
+            let sniff_resp = mcp.tools_call("mail2mail_sniff", json!({ "path": eml_path.display().to_string() }))?;
             let sniff_txt = assert_tool_call_ok(&sniff_resp, "mail2mail_sniff")?;
             let sniff_val: Value = serde_json::from_str(&sniff_txt)?;
             ensure!(

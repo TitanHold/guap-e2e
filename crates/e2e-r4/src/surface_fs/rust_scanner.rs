@@ -203,10 +203,7 @@ pub(crate) fn is_in_use_import_stmt(lines: &[&str], line_spans: &[Vec<Span>], id
     false
 }
 
-pub(crate) fn has_virtual_alloc_ex_unsafe_protect(
-    lines: &[&str],
-    line_spans: &[Vec<Span>],
-) -> bool {
+pub(crate) fn has_virtual_alloc_ex_unsafe_protect(lines: &[&str], line_spans: &[Vec<Span>]) -> bool {
     let safe_rw_protect_re = Regex::new(
         r"(?i)^(?:(?:[a-zA-Z0-9_]+::)*PAGE_READWRITE|(?:[a-zA-Z0-9_]+::)*PAGE_PROTECTION_FLAGS\s*\(\s*(?:0x0*4|4)(?:_?(?:u|i)(?:8|16|32|64|128|size))?\s*\)|(?:0x0*4|4)(?:_?(?:u|i)(?:8|16|32|64|128|size))?)$",
     )
@@ -224,12 +221,8 @@ pub(crate) fn has_virtual_alloc_ex_unsafe_protect(
             if is_in_use_import_stmt(lines, line_spans, idx) {
                 continue;
             }
-            let Some(args) = extract_paren_call_args_across_lines(
-                lines,
-                line_spans,
-                idx,
-                pos + "VirtualAllocEx".len(),
-            ) else {
+            let Some(args) = extract_paren_call_args_across_lines(lines, line_spans, idx, pos + "VirtualAllocEx".len())
+            else {
                 return true;
             };
             if args.len() != 5 || !safe_rw_protect_re.is_match(args[4].trim()) {
@@ -262,12 +255,9 @@ pub(crate) fn has_multiline_wlan_get_profile_plaintext(
             if sp.is_comment || sp.is_string {
                 continue;
             }
-            if let Some(args) = extract_paren_call_args_across_lines(
-                lines,
-                line_spans,
-                idx,
-                pos + "WlanGetProfile".len(),
-            ) {
+            if let Some(args) =
+                extract_paren_call_args_across_lines(lines, line_spans, idx, pos + "WlanGetProfile".len())
+            {
                 let joined = args.join(", ");
                 if let Some(m) = flag_re.find(&joined) {
                     hits.push((idx + 1, format!("WlanGetProfile(..., {})", m.as_str())));
@@ -285,10 +275,7 @@ pub(crate) fn has_multiline_wlan_get_profile_plaintext(
 pub(crate) fn find_enclosing_src_dir(path: &Path) -> Option<PathBuf> {
     let mut cur = path.parent();
     while let Some(dir) = cur {
-        if dir
-            .file_name()
-            .is_some_and(|n| n.eq_ignore_ascii_case("src"))
-        {
+        if dir.file_name().is_some_and(|n| n.eq_ignore_ascii_case("src")) {
             return Some(dir.to_path_buf());
         }
         cur = dir.parent();
@@ -304,8 +291,7 @@ pub(crate) struct LazyRustAst<'a> {
     pub(crate) is_path_test: bool,
     pub(crate) rel_norm: &'a str,
     pub(crate) content: &'a str,
-    pub(crate) crate_src_ast_cache:
-        &'a mut HashMap<PathBuf, Option<HashMap<PathBuf, crate::rust_ast::RustAstIndex>>>,
+    pub(crate) crate_src_ast_cache: &'a mut HashMap<PathBuf, Option<HashMap<PathBuf, crate::rust_ast::RustAstIndex>>>,
 }
 
 impl<'a> LazyRustAst<'a> {
@@ -330,18 +316,12 @@ impl<'a> LazyRustAst<'a> {
                             continue;
                         }
                         let p = ent.path();
-                        if !p
-                            .extension()
-                            .is_some_and(|ext| ext.eq_ignore_ascii_case("rs"))
-                        {
+                        if !p.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("rs")) {
                             continue;
                         }
                         let r_norm = normalize_rel_path(self.guap_root, p);
                         let r_low = r_norm.to_ascii_lowercase();
-                        if r_low.contains("/tests/")
-                            || r_low.ends_with("/tests.rs")
-                            || r_low == "tests.rs"
-                        {
+                        if r_low.contains("/tests/") || r_low.ends_with("/tests.rs") || r_low == "tests.rs" {
                             continue;
                         }
                         let src_text = if p == self.path {
@@ -386,18 +366,13 @@ pub(crate) fn scan_rust_file(
     cross_ws_chrome_re: &Regex,
     chrome_new_expansion_re: &Regex,
     chrome_banned_api_re: &Regex,
-    crate_src_ast_cache: &mut HashMap<
-        PathBuf,
-        Option<HashMap<PathBuf, crate::rust_ast::RustAstIndex>>,
-    >,
+    crate_src_ast_cache: &mut HashMap<PathBuf, Option<HashMap<PathBuf, crate::rust_ast::RustAstIndex>>>,
     violations: &mut Vec<R4Violation>,
 ) {
     let in_chrome2rust = is_under_workspace(rel_norm, "chrome2rust");
     let in_winctl2rust = is_under_workspace(rel_norm, "winctl2rust");
     let rel_lower = rel_norm.to_ascii_lowercase();
-    let is_path_test = rel_lower.contains("/tests/")
-        || rel_lower.ends_with("/tests.rs")
-        || rel_lower == "tests.rs";
+    let is_path_test = rel_lower.contains("/tests/") || rel_lower.ends_with("/tests.rs") || rel_lower == "tests.rs";
 
     let chrome_rel = if in_chrome2rust {
         rel_norm
@@ -433,14 +408,11 @@ pub(crate) fn scan_rust_file(
             || rel_lower == "ctrl_export.rs"
             || ((rel_lower.ends_with("winctl2rust-desktop/src/win32_backend.rs")
                 || rel_lower.ends_with("winctl2rust-desktop/src/win32_backend/ctrl_remote.rs"))
-                && (file_code_only.contains("LVM_GETITEM")
-                    || file_code_only.contains("TVM_GETITEM"))));
+                && (file_code_only.contains("LVM_GETITEM") || file_code_only.contains("TVM_GETITEM"))));
 
     let file_has_audio_context = registry.acm_audio_context_regex.is_match(content);
     let file_has_wpm_struct_code = registry.wpm_struct_regex.is_match(&file_code_only);
-    let file_has_wpm_exec = registry
-        .wpm_exec_or_inj_regex
-        .is_match(&file_code_no_comments)
+    let file_has_wpm_exec = registry.wpm_exec_or_inj_regex.is_match(&file_code_no_comments)
         || has_virtual_alloc_ex_unsafe_protect(&lines, &line_spans);
     let file_has_wlan_get_profile = file_code_no_comments.contains("WlanGetProfile")
         || file_code_no_comments.contains("WLAN_PROFILE_GET_PLAINTEXT_KEY");
@@ -452,8 +424,7 @@ pub(crate) fn scan_rust_file(
             path: path.to_path_buf(),
             line: Some(line_no),
             matched_symbol: sym,
-            detail: "Wi-Fi plaintext key recovery (WLAN_PROFILE_GET_PLAINTEXT_KEY / keyMaterial)"
-                .to_string(),
+            detail: "Wi-Fi plaintext key recovery (WLAN_PROFILE_GET_PLAINTEXT_KEY / keyMaterial)".to_string(),
         });
     }
 
@@ -502,8 +473,7 @@ pub(crate) fn scan_rust_file(
             }
 
             if rule.def.rule_id == "R4-API-CRED-05"
-                && (matched.eq_ignore_ascii_case("keymaterial")
-                    || matched.eq_ignore_ascii_case("key_material"))
+                && (matched.eq_ignore_ascii_case("keymaterial") || matched.eq_ignore_ascii_case("key_material"))
                 && !span.is_comment
                 && !span.is_string
                 && !file_has_wlan_get_profile
@@ -525,9 +495,7 @@ pub(crate) fn scan_rust_file(
                             let ident_start_line = {
                                 let b = line.as_bytes();
                                 let mut s = m_start;
-                                while s > 0
-                                    && (b[s - 1].is_ascii_alphanumeric() || b[s - 1] == b'_')
-                                {
+                                while s > 0 && (b[s - 1].is_ascii_alphanumeric() || b[s - 1] == b'_') {
                                     s -= 1;
                                 }
                                 s
@@ -535,26 +503,23 @@ pub(crate) fn scan_rust_file(
                             let ident_end_line = {
                                 let b = line.as_bytes();
                                 let mut e = m_end;
-                                while e < b.len() && (b[e].is_ascii_alphanumeric() || b[e] == b'_')
-                                {
+                                while e < b.len() && (b[e].is_ascii_alphanumeric() || b[e] == b'_') {
                                     e += 1;
                                 }
                                 e
                             };
-                            let abs_ident_start =
-                                ast.abs_byte_from_line_offset(idx, ident_start_line);
+                            let abs_ident_start = ast.abs_byte_from_line_offset(idx, ident_start_line);
                             let abs_ident_end = ast.abs_byte_from_line_offset(idx, ident_end_line);
                             let before_ctx = content[..abs_ident_start].trim_end();
                             let after_ctx = content[abs_ident_end..].trim_start();
-                            let is_external_path =
-                                before_ctx.ends_with("::") || after_ctx.starts_with("::");
-                            let is_call =
-                                after_ctx.starts_with('(') || after_ctx.starts_with("::<");
+                            let is_external_path = before_ctx.ends_with("::") || after_ctx.starts_with("::");
+                            let is_call = after_ctx.starts_with('(') || after_ctx.starts_with("::<");
                             if !is_external_path
                                 && !is_call
-                                && !ast.fns.iter().any(|fn_item| {
-                                    fn_item.name == full_ident && !fn_item.is_verified_wlan
-                                })
+                                && !ast
+                                    .fns
+                                    .iter()
+                                    .any(|fn_item| fn_item.name == full_ident && !fn_item.is_verified_wlan)
                             {
                                 continue;
                             }
@@ -615,10 +580,7 @@ pub(crate) fn scan_rust_file(
                                 crate::rust_ast::is_known_cross_crate_wlan_ident(c)
                             }
                         }) || ast.macro_calls.iter().any(|m| {
-                            m.span.0 >= f.span.0
-                                && m.span.1 <= f.span.1
-                                && m.is_negative_assert
-                                && !m.has_sink
+                            m.span.0 >= f.span.0 && m.span.1 <= f.span.1 && m.is_negative_assert && !m.has_sink
                         }))
                     {
                         continue;
@@ -642,9 +604,9 @@ pub(crate) fn scan_rust_file(
                         && !f.has_exec_sink
                         && !f.has_io_sink
                         && !f.has_slice_or_split
-                        && f.callees.iter().any(|c| {
-                            c.starts_with("assert_r4_clean") || c.starts_with("sanitize_wlan")
-                        })
+                        && f.callees
+                            .iter()
+                            .any(|c| c.starts_with("assert_r4_clean") || c.starts_with("sanitize_wlan"))
                     {
                         is_r4_test_comment = true;
                     }
@@ -685,13 +647,7 @@ pub(crate) fn scan_rust_file(
                 if let Some(ast) = ast_cache.get() {
                     let abs_start = ast.abs_byte_from_line_offset(idx, span.start);
                     let abs_end = ast.abs_byte_from_line_offset(idx, span.end);
-                    if ast.is_safe_string_literal(
-                        content,
-                        abs_start,
-                        abs_end,
-                        rule.def.rule_id,
-                        &matched,
-                    ) {
+                    if ast.is_safe_string_literal(content, abs_start, abs_end, rule.def.rule_id, &matched) {
                         continue;
                     }
                 }
@@ -712,9 +668,7 @@ pub(crate) fn scan_rust_file(
                     let start_w = idx.saturating_sub(2);
                     let end_w = (idx + 3).min(lines.len());
                     let window = lines[start_w..end_w].join("\n");
-                    if matched.eq_ignore_ascii_case("PEK")
-                        && !registry.pek_context_regex.is_match(&window)
-                    {
+                    if matched.eq_ignore_ascii_case("PEK") && !registry.pek_context_regex.is_match(&window) {
                         continue;
                     }
                     let norm_m: String = matched
@@ -777,18 +731,13 @@ pub(crate) fn scan_rust_file(
                 }
                 RuleKind::LegacyAcm => {
                     if matched.eq_ignore_ascii_case("acm") {
-                        let is_cmd_acm = registry
-                            .acm_standalone_id_regex
-                            .is_match(&line_code_no_comments)
+                        let is_cmd_acm = registry.acm_standalone_id_regex.is_match(&line_code_no_comments)
                             || (in_cmd_attr
                                 && (line.to_ascii_lowercase().contains("name = \"acm\"")
                                     || line.to_ascii_lowercase().contains("name=\"acm\"")
                                     || line.to_ascii_lowercase().contains("alias = \"acm\"")
                                     || line.to_ascii_lowercase().contains("alias=\"acm\"")));
-                        if !is_cmd_acm
-                            && (registry.acm_audio_context_regex.is_match(line)
-                                || file_has_audio_context)
-                        {
+                        if !is_cmd_acm && (registry.acm_audio_context_regex.is_match(line) || file_has_audio_context) {
                             continue;
                         }
                     }
@@ -813,12 +762,7 @@ pub(crate) fn scan_rust_file(
                         });
                     } else if !span.is_comment && !span.is_string {
                         let is_safe_ll_hook = if in_winctl2rust
-                            && let Some(args) = extract_paren_call_args_across_lines(
-                                &lines,
-                                &line_spans,
-                                idx,
-                                m_start,
-                            )
+                            && let Some(args) = extract_paren_call_args_across_lines(&lines, &line_spans, idx, m_start)
                             && args.len() >= 4
                         {
                             let arg_hook = args[0].trim();
@@ -840,7 +784,8 @@ pub(crate) fn scan_rust_file(
                                 path: path.to_path_buf(),
                                 line: Some(line_no),
                                 matched_symbol: matched,
-                                detail: "SetWindowsHookEx outside permitted winctl2rust low-level null-HINSTANCE hook".to_string(),
+                                detail: "SetWindowsHookEx outside permitted winctl2rust low-level null-HINSTANCE hook"
+                                    .to_string(),
                             });
                         }
                     } else {
@@ -968,15 +913,15 @@ pub(crate) fn scan_rust_file(
                         path: path.to_path_buf(),
                         line: Some(line_no),
                         matched_symbol: m.as_str().to_string(),
-                        detail: "New chrome2rust module outside baseline must not expand login/credential/DPAPI parsing".to_string(),
+                        detail:
+                            "New chrome2rust module outside baseline must not expand login/credential/DPAPI parsing"
+                                .to_string(),
                     });
                 }
             }
         }
     }
-    if (content.contains("concat!")
-        || content.contains("include_str!")
-        || content.contains("include_bytes!"))
+    if (content.contains("concat!") || content.contains("include_str!") || content.contains("include_bytes!"))
         && let Some(ast) = ast_cache.get()
     {
         let line_of_byte = |bpos: usize| -> usize {
@@ -1040,16 +985,10 @@ pub(crate) fn scan_rust_file(
                 && let Ok(raw_bytes) = std::fs::read(&candidate)
             {
                 let inc_line_no = line_of_byte(pos);
-                let macro_kw = if is_bytes {
-                    "include_bytes!"
-                } else {
-                    "include_str!"
-                };
+                let macro_kw = if is_bytes { "include_bytes!" } else { "include_str!" };
                 if let Ok(inc_text) = std::str::from_utf8(&raw_bytes) {
                     for inc_line in inc_text.lines() {
-                        for (rule_idx, m_start, m_end, matched) in
-                            registry.scan_all_source_matches(inc_line)
-                        {
+                        for (rule_idx, m_start, m_end, matched) in registry.scan_all_source_matches(inc_line) {
                             let rule = &registry.rules[rule_idx];
                             if rule.def.allow_negation_in_strings
                                 && crate::surface_cli_mcp::is_negated_exclusion_at_span_with_fs(
@@ -1071,8 +1010,7 @@ pub(crate) fn scan_rust_file(
                             }
                             if rule.def.kind == RuleKind::LegacyAcm
                                 && matched.eq_ignore_ascii_case("acm")
-                                && (registry.acm_audio_context_regex.is_match(inc_line)
-                                    || file_has_audio_context)
+                                && (registry.acm_audio_context_regex.is_match(inc_line) || file_has_audio_context)
                             {
                                 continue;
                             }
@@ -1082,10 +1020,7 @@ pub(crate) fn scan_rust_file(
                                 path: path.to_path_buf(),
                                 line: Some(inc_line_no),
                                 matched_symbol: matched,
-                                detail: format!(
-                                    "{macro_kw}(\"{inc_rel}\") violation: {}",
-                                    rule.def.description
-                                ),
+                                detail: format!("{macro_kw}(\"{inc_rel}\") violation: {}", rule.def.description),
                             });
                         }
                     }
@@ -1099,10 +1034,7 @@ pub(crate) fn scan_rust_file(
                             path: path.to_path_buf(),
                             line: Some(inc_line_no),
                             matched_symbol: matched,
-                            detail: format!(
-                                "{macro_kw}(\"{inc_rel}\") binary violation: {}",
-                                rule.def.description
-                            ),
+                            detail: format!("{macro_kw}(\"{inc_rel}\") binary violation: {}", rule.def.description),
                         });
                     }
                 }

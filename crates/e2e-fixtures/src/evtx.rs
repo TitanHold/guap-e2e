@@ -405,10 +405,7 @@ fn build_evtx_file(events: &[EvtxEventSpec<'_>]) -> Result<Vec<u8>> {
     let mut last_rec_off = EVTX_CHUNK_HEADER_SIZE;
     for (idx, ev) in events.iter().enumerate() {
         let rec_bytes = build_event_record(cursor, (idx + 1) as u64, ev);
-        ensure!(
-            cursor + rec_bytes.len() <= EVTX_CHUNK_SIZE,
-            "EVTX chunk overflow"
-        );
+        ensure!(cursor + rec_bytes.len() <= EVTX_CHUNK_SIZE, "EVTX chunk overflow");
         last_rec_off = cursor;
         chunk[cursor..cursor + rec_bytes.len()].copy_from_slice(&rec_bytes);
         cursor += rec_bytes.len();
@@ -480,30 +477,20 @@ pub fn generate_evtx_dir(evtx_dir: &Path) -> Result<()> {
                 ("NewProcessId", SubValue::HexInt32(0x14A0)),
                 (
                     "NewProcessName",
-                    SubValue::String(
-                        r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe".into(),
-                    ),
+                    SubValue::String(r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe".into()),
                 ),
                 (
                     "CommandLine",
-                    SubValue::String(
-                        "powershell.exe -NoProfile -File C:\\Scripts\\audit.ps1".into(),
-                    ),
+                    SubValue::String("powershell.exe -NoProfile -File C:\\Scripts\\audit.ps1".into()),
                 ),
-                (
-                    "ParentProcessName",
-                    SubValue::String(r"C:\Windows\explorer.exe".into()),
-                ),
+                ("ParentProcessName", SubValue::String(r"C:\Windows\explorer.exe".into())),
                 ("ProcessId", SubValue::HexInt32(0x08B0)),
                 ("SubjectUserName", SubValue::String("alice".into())),
                 ("TokenElevationType", SubValue::String("%%1936".into())),
             ],
         },
     ];
-    write_file_deterministic(
-        &evtx_dir.join("Security.evtx"),
-        &build_evtx_file(&sec_events)?,
-    )?;
+    write_file_deterministic(&evtx_dir.join("Security.evtx"), &build_evtx_file(&sec_events)?)?;
 
     let sys_events = vec![
         EvtxEventSpec {
@@ -525,19 +512,13 @@ pub fn generate_evtx_dir(evtx_dir: &Path) -> Result<()> {
             data_fields: vec![
                 ("param1", SubValue::String("svchost.exe".into())),
                 ("param2", SubValue::String("GUAP-WKSTN01".into())),
-                (
-                    "param3",
-                    SubValue::String("Operating System: Upgrade".into()),
-                ),
+                ("param3", SubValue::String("Operating System: Upgrade".into())),
                 ("param4", SubValue::String("0x80020010".into())),
                 ("param5", SubValue::String("restart".into())),
             ],
         },
     ];
-    write_file_deterministic(
-        &evtx_dir.join("System.evtx"),
-        &build_evtx_file(&sys_events)?,
-    )?;
+    write_file_deterministic(&evtx_dir.join("System.evtx"), &build_evtx_file(&sys_events)?)?;
 
     let wlan_events = vec![EvtxEventSpec {
         provider: "Microsoft-Windows-WLAN-AutoConfig",
@@ -559,10 +540,7 @@ pub fn generate_evtx_dir(evtx_dir: &Path) -> Result<()> {
             ("ProfileName", SubValue::String("GUAP-Lab-5G".into())),
             ("SSID", SubValue::String("GUAP-Lab-5G".into())),
             ("BSSID", SubValue::String("AA:BB:CC:11:22:33".into())),
-            (
-                "AuthenticationAlgorithm",
-                SubValue::String("RSNA_PSK".into()),
-            ),
+            ("AuthenticationAlgorithm", SubValue::String("RSNA_PSK".into())),
             ("CipherAlgorithm", SubValue::String("CCMP".into())),
         ],
     }];
@@ -576,17 +554,11 @@ pub fn generate_evtx_dir(evtx_dir: &Path) -> Result<()> {
         channel: "Microsoft-Windows-Windows Defender/Operational",
         event_id: 1116,
         data_fields: vec![
-            (
-                "Threat Name",
-                SubValue::String("Trojan:Win32/EICAR_Test_File".into()),
-            ),
+            ("Threat Name", SubValue::String("Trojan:Win32/EICAR_Test_File".into())),
             ("Severity Name", SubValue::String("Severe".into())),
             ("Category Name", SubValue::String("Trojan".into())),
             ("Path", SubValue::String("file:_C:\\Temp\\eicar.bin".into())),
-            (
-                "Process Name",
-                SubValue::String(r"C:\Tools\test.exe".into()),
-            ),
+            ("Process Name", SubValue::String(r"C:\Tools\test.exe".into())),
             ("Action Name", SubValue::String("Quarantine".into())),
         ],
     }];
@@ -621,8 +593,7 @@ pub fn generate_evtx_dir(evtx_dir: &Path) -> Result<()> {
         ],
     }];
     write_file_deterministic(
-        &evtx_dir
-            .join("Microsoft-Windows-TerminalServices-RemoteConnectionManager%4Operational.evtx"),
+        &evtx_dir.join("Microsoft-Windows-TerminalServices-RemoteConnectionManager%4Operational.evtx"),
         &build_evtx_file(&rcm_events)?,
     )?;
 
@@ -655,10 +626,7 @@ pub fn generate_evtx_dir(evtx_dir: &Path) -> Result<()> {
         event_id: 106,
         data_fields: vec![
             ("TaskName", SubValue::String(r"\GUAP\NightlyAudit".into())),
-            (
-                "UserContext",
-                SubValue::String(r"NT AUTHORITY\SYSTEM".into()),
-            ),
+            ("UserContext", SubValue::String(r"NT AUTHORITY\SYSTEM".into())),
         ],
     }];
     write_file_deterministic(
@@ -673,9 +641,7 @@ pub fn generate_evtx_dir(evtx_dir: &Path) -> Result<()> {
         data_fields: vec![
             (
                 "DeviceInstanceId",
-                SubValue::String(
-                    r"USBSTOR\DISK&VEN_SANDISK&PROD_ULTRA&REV_1.00\4C530001231020118273&0".into(),
-                ),
+                SubValue::String(r"USBSTOR\DISK&VEN_SANDISK&PROD_ULTRA&REV_1.00\4C530001231020118273&0".into()),
             ),
             ("DriverName", SubValue::String("disk.inf".into())),
             (
@@ -757,11 +723,7 @@ pub fn verify_evtx_dir(evtx_dir: &Path) -> Result<(usize, Vec<String>)> {
                 name
             );
             let sz = read_u32_le(chunk, pos + 4)? as usize;
-            ensure!(
-                sz >= 32 && pos + sz <= free_off,
-                "{}: invalid record size",
-                name
-            );
+            ensure!(sz >= 32 && pos + sz <= free_off, "{}: invalid record size", name);
             ensure!(
                 sz == read_u32_le(chunk, pos + sz - 4)? as usize,
                 "{}: record size tail mismatch",
@@ -773,11 +735,7 @@ pub fn verify_evtx_dir(evtx_dir: &Path) -> Result<(usize, Vec<String>)> {
                 "{}: bad BinXML FragmentHeader",
                 name
             );
-            ensure!(
-                chunk[pos + 0x1C] == 0x0C,
-                "{}: missing TemplateInstance 0x0C",
-                name
-            );
+            ensure!(chunk[pos + 0x1C] == 0x0C, "{}: missing TemplateInstance 0x0C", name);
             let tpl_id = read_u32_le(chunk, pos + 0x1E)?;
             found_event_ids.insert(tpl_id);
             pos += sz;

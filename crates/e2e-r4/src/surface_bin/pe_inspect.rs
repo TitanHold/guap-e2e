@@ -72,8 +72,7 @@ pub(crate) fn rva_to_file_off(secs: &[PeSecHdr], rva: u32) -> Option<u64> {
 }
 
 pub(crate) fn read_u16_le(b: &[u8], off: usize) -> Option<u16> {
-    b.get(off..off + 2)
-        .map(|s| u16::from_le_bytes([s[0], s[1]]))
+    b.get(off..off + 2).map(|s| u16::from_le_bytes([s[0], s[1]]))
 }
 
 pub(crate) fn read_u32_le(b: &[u8], off: usize) -> Option<u32> {
@@ -86,12 +85,7 @@ pub(crate) fn read_u64_le(b: &[u8], off: usize) -> Option<u64> {
         .map(|s| u64::from_le_bytes([s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7]]))
 }
 
-pub(crate) fn read_cstr_at(
-    f: &mut File,
-    file_len: u64,
-    off: u64,
-    max_len: usize,
-) -> Option<Vec<u8>> {
+pub(crate) fn read_cstr_at(f: &mut File, file_len: u64, off: u64, max_len: usize) -> Option<Vec<u8>> {
     if off >= file_len {
         return None;
     }
@@ -244,9 +238,7 @@ pub(crate) fn pe_has_non_winsafe_wpm_call_sites(bin_path: &Path) -> Result<bool>
         let mut sz_b = [0u8; 4];
         f.read_exact(&mut sz_b)?;
         let str_tbl_size = u32::from_le_bytes(sz_b) as u64;
-        let capped_str_size = str_tbl_size
-            .min(file_len - str_tbl_off)
-            .min(128 * 1024 * 1024) as usize;
+        let capped_str_size = str_tbl_size.min(file_len - str_tbl_off).min(128 * 1024 * 1024) as usize;
         let mut str_tbl = vec![0u8; capped_str_size];
         if capped_str_size >= 4 {
             f.seek(SeekFrom::Start(str_tbl_off))?;
@@ -287,9 +279,7 @@ pub(crate) fn pe_has_non_winsafe_wpm_call_sites(bin_path: &Path) -> Result<bool>
                     let keep_name = if name_s == "WriteProcessMemory" {
                         wpm_thunk_rva = Some(rva);
                         Some(name_s.into_owned())
-                    } else if is_v0_crate_root_winsafe_hprocess(&name_s)
-                        && !name_s.starts_with("_RNC")
-                    {
+                    } else if is_v0_crate_root_winsafe_hprocess(&name_s) && !name_s.starts_with("_RNC") {
                         wpm_winsafe_starts.push(rva);
                         Some(name_s.into_owned())
                     } else {
@@ -323,9 +313,7 @@ pub(crate) fn pe_has_non_winsafe_wpm_call_sites(bin_path: &Path) -> Result<bool>
     let targets_any_wpm_addr = |tgt: u32| -> bool {
         tgt == wpm_iat_rva
             || wpm_thunk_rva.is_some_and(|t| tgt == t)
-            || winsafe_wpm_ranges
-                .iter()
-                .any(|&(ws, we)| tgt >= ws && tgt < we)
+            || winsafe_wpm_ranges.iter().any(|&(ws, we)| tgt >= ws && tgt < we)
     };
 
     if reloc_rva != 0
@@ -377,10 +365,7 @@ pub(crate) fn pe_has_non_winsafe_wpm_call_sites(bin_path: &Path) -> Result<bool>
     let wpm_needle = b"WriteProcessMemory\0";
     let mut data_buf = vec![0u8; CHUNK_SIZE + 64];
     for sec in &secs {
-        if (sec.characteristics & 0x20) != 0
-            || (sec.characteristics & 0x0200_0000) != 0
-            || sec.raw_size == 0
-        {
+        if (sec.characteristics & 0x20) != 0 || (sec.characteristics & 0x0200_0000) != 0 || sec.raw_size == 0 {
             continue;
         }
         let sec_start = sec.raw_ptr as u64;
@@ -394,8 +379,7 @@ pub(crate) fn pe_has_non_winsafe_wpm_call_sites(bin_path: &Path) -> Result<bool>
             let bytes = &data_buf[..read_len];
             let base_rva = sec.virtual_addr.saturating_add((off - sec_start) as u32);
             for i in 0..chunk_len {
-                if i + wpm_needle.len() <= read_len && &bytes[i..i + wpm_needle.len()] == wpm_needle
-                {
+                if i + wpm_needle.len() <= read_len && &bytes[i..i + wpm_needle.len()] == wpm_needle {
                     let str_rva = base_rva.saturating_add(i as u32);
                     if !wpm_str_rvas.contains(&str_rva) {
                         wpm_str_rvas.push(str_rva);
@@ -442,38 +426,22 @@ pub(crate) fn pe_has_non_winsafe_wpm_call_sites(bin_path: &Path) -> Result<bool>
 
             for i in 0..chunk_len {
                 let insn_rva = base_rva.saturating_add(i as u32);
-                let in_thunk =
-                    wpm_thunk_rva.is_some_and(|t| insn_rva >= t && insn_rva < t.saturating_add(8));
+                let in_thunk = wpm_thunk_rva.is_some_and(|t| insn_rva >= t && insn_rva < t.saturating_add(8));
                 let in_winsafe = winsafe_wpm_ranges
                     .iter()
                     .any(|&(ws, we)| insn_rva >= ws && insn_rva < we);
 
-                if i + 6 <= read_len
-                    && bytes[i] == 0xFF
-                    && (bytes[i + 1] == 0x15 || bytes[i + 1] == 0x25)
-                {
-                    let disp = i32::from_le_bytes([
-                        bytes[i + 2],
-                        bytes[i + 3],
-                        bytes[i + 4],
-                        bytes[i + 5],
-                    ]);
+                if i + 6 <= read_len && bytes[i] == 0xFF && (bytes[i + 1] == 0x15 || bytes[i + 1] == 0x25) {
+                    let disp = i32::from_le_bytes([bytes[i + 2], bytes[i + 3], bytes[i + 4], bytes[i + 5]]);
                     let target = insn_rva.wrapping_add(6).wrapping_add(disp as u32);
                     if target == wpm_iat_rva && !in_thunk && !in_winsafe {
                         return Ok(true);
                     }
                 } else if i + 5 <= read_len && (bytes[i] == 0xE8 || bytes[i] == 0xE9) {
-                    let rel = i32::from_le_bytes([
-                        bytes[i + 1],
-                        bytes[i + 2],
-                        bytes[i + 3],
-                        bytes[i + 4],
-                    ]);
+                    let rel = i32::from_le_bytes([bytes[i + 1], bytes[i + 2], bytes[i + 3], bytes[i + 4]]);
                     let target = insn_rva.wrapping_add(5).wrapping_add(rel as u32);
-                    let targets_thunk =
-                        wpm_thunk_rva.is_some_and(|t| target == t) && !in_thunk && !in_winsafe;
-                    let targets_winsafe =
-                        winsafe_wpm_ranges.iter().any(|&(ws, _)| target == ws) && !in_winsafe;
+                    let targets_thunk = wpm_thunk_rva.is_some_and(|t| target == t) && !in_thunk && !in_winsafe;
+                    let targets_winsafe = winsafe_wpm_ranges.iter().any(|&(ws, _)| target == ws) && !in_winsafe;
                     if targets_thunk || targets_winsafe {
                         return Ok(true);
                     }
@@ -482,20 +450,12 @@ pub(crate) fn pe_has_non_winsafe_wpm_call_sites(bin_path: &Path) -> Result<bool>
                     && (bytes[i + 1] == 0x8D || bytes[i + 1] == 0x8B)
                     && (bytes[i + 2] & 0xC7) == 0x05
                 {
-                    let disp = i32::from_le_bytes([
-                        bytes[i + 3],
-                        bytes[i + 4],
-                        bytes[i + 5],
-                        bytes[i + 6],
-                    ]);
+                    let disp = i32::from_le_bytes([bytes[i + 3], bytes[i + 4], bytes[i + 5], bytes[i + 6]]);
                     let target = insn_rva.wrapping_add(7).wrapping_add(disp as u32);
                     let targets_iat = target == wpm_iat_rva && !in_thunk && !in_winsafe;
-                    let targets_thunk =
-                        wpm_thunk_rva.is_some_and(|t| target == t) && !in_thunk && !in_winsafe;
-                    let targets_winsafe =
-                        winsafe_wpm_ranges.iter().any(|&(ws, _)| target == ws) && !in_winsafe;
-                    let targets_wpm_str =
-                        wpm_str_rvas.contains(&target) && !in_thunk && !in_winsafe;
+                    let targets_thunk = wpm_thunk_rva.is_some_and(|t| target == t) && !in_thunk && !in_winsafe;
+                    let targets_winsafe = winsafe_wpm_ranges.iter().any(|&(ws, _)| target == ws) && !in_winsafe;
+                    let targets_wpm_str = wpm_str_rvas.contains(&target) && !in_thunk && !in_winsafe;
                     if targets_iat || targets_thunk || targets_winsafe || targets_wpm_str {
                         return Ok(true);
                     }

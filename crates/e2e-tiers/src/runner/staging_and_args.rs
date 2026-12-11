@@ -22,12 +22,7 @@ pub(crate) fn stage_mail_nk2_file() -> anyhow::Result<TempDir> {
     };
 
     for (nick, name, email, weight) in [
-        (
-            "Alice Vance",
-            "Alice Vance",
-            "alice.vance@example.org",
-            500u64,
-        ),
+        ("Alice Vance", "Alice Vance", "alice.vance@example.org", 500u64),
         ("Bob Chen", "Bob Chen", "bob.chen@example.org", 250u64),
     ] {
         out.extend_from_slice(&6u32.to_le_bytes());
@@ -49,9 +44,7 @@ pub(crate) fn stage_mail_nk2_file() -> anyhow::Result<TempDir> {
     Ok(tmp)
 }
 
-pub(crate) fn stage_forensics_compat_dir(
-    fixtures: &MaterializedFixtures,
-) -> anyhow::Result<TempDir> {
+pub(crate) fn stage_forensics_compat_dir(fixtures: &MaterializedFixtures) -> anyhow::Result<TempDir> {
     let tmp = TempDir::new()?;
     std::fs::write(
         tmp.path().join("staged_watch.reg"),
@@ -61,11 +54,7 @@ pub(crate) fn stage_forensics_compat_dir(
         tmp.path().join("staged_vss_catalog.json"),
         r#"[{"shadow_copy_name":"HarddiskVolumeShadowCopy1","device_object":"\\\\?\\GLOBALROOT\\Device\\HarddiskVolumeShadowCopy1","volume_name":"C:\\","created_time":"2026-11-22T14:30:00Z","snapshot_id":"{11111111-2222-3333-4444-555555555555}","originating_machine":"WORKSTATION","service_machine":"WORKSTATION","provider_id":"{b5946137-7b9f-4925-af80-51abd60b20d5}"}]"#,
     )?;
-    let prev_user = tmp
-        .path()
-        .join("staged_previous_dir")
-        .join("Users")
-        .join("Test");
+    let prev_user = tmp.path().join("staged_previous_dir").join("Users").join("Test");
     std::fs::create_dir_all(&prev_user)?;
     std::fs::write(prev_user.join("sample.txt"), b"shadow copy test file\n")?;
 
@@ -79,14 +68,8 @@ pub(crate) fn stage_forensics_compat_dir(
         tmp.path().join("staged_security_center2.json"),
         serde_json::to_vec_pretty(sc2)?,
     )?;
-    std::fs::write(
-        tmp.path().join("staged_SRUDB.dat"),
-        build_staged_srudb_ese(),
-    )?;
-    std::fs::write(
-        tmp.path().join("staged_DataStore.edb"),
-        build_staged_datastore_ese(),
-    )?;
+    std::fs::write(tmp.path().join("staged_SRUDB.dat"), build_staged_srudb_ese())?;
+    std::fs::write(tmp.path().join("staged_DataStore.edb"), build_staged_datastore_ese())?;
     Ok(tmp)
 }
 
@@ -162,13 +145,7 @@ pub(crate) fn ese_msys_row(
     )
 }
 
-pub(crate) fn ese_write_leaf_page(
-    buf: &mut [u8],
-    pgno: u32,
-    objid_fdp: u32,
-    flags: u32,
-    records: &[Vec<u8>],
-) {
+pub(crate) fn ese_write_leaf_page(buf: &mut [u8], pgno: u32, objid_fdp: u32, flags: u32, records: &[Vec<u8>]) {
     let ps = 4096usize;
     let start = (pgno as usize + 1) * ps;
     let page = &mut buf[start..start + ps];
@@ -226,10 +203,7 @@ pub(crate) fn ese_finalize_db(total_logical_pages: u32) -> Vec<u8> {
 }
 
 pub(crate) fn utf16le_nul_bytes(s: &str) -> Vec<u8> {
-    s.encode_utf16()
-        .chain([0])
-        .flat_map(u16::to_le_bytes)
-        .collect()
+    s.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect()
 }
 
 pub(crate) fn build_staged_srudb_ese() -> Vec<u8> {
@@ -284,14 +258,8 @@ pub(crate) fn build_staged_srudb_ese() -> Vec<u8> {
     let app_blob = utf16le_nul_bytes(r"\Device\HarddiskVolume3\Tools\forensics_sample.exe");
     let sid_blob: [u8; 12] = [1, 1, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0];
     let id_rows = vec![
-        ese_encode_record(
-            &[(1, &[0u8]), (2, &1i32.to_le_bytes())],
-            &[(128, &app_blob)],
-        ),
-        ese_encode_record(
-            &[(1, &[3u8]), (2, &2i32.to_le_bytes())],
-            &[(128, &sid_blob)],
-        ),
+        ese_encode_record(&[(1, &[0u8]), (2, &1i32.to_le_bytes())], &[(128, &app_blob)]),
+        ese_encode_record(&[(1, &[3u8]), (2, &2i32.to_le_bytes())], &[(128, &sid_blob)]),
     ];
     ese_write_leaf_page(&mut buf, 5, 10, 0x2003, &id_rows);
 
@@ -463,13 +431,9 @@ pub(crate) fn stage_sys2rust_gac_root(fixtures: &MaterializedFixtures) -> anyhow
     Ok(tmp)
 }
 
-pub(crate) fn assert_not_clap_usage_error(
-    context: &str,
-    out: &crate::workspace::CommandOutput,
-) -> anyhow::Result<()> {
+pub(crate) fn assert_not_clap_usage_error(context: &str, out: &crate::workspace::CommandOutput) -> anyhow::Result<()> {
     ensure!(
-        !out.stderr.contains("unexpected argument")
-            && !out.stderr.contains("unrecognized subcommand"),
+        !out.stderr.contains("unexpected argument") && !out.stderr.contains("unrecognized subcommand"),
         "{context}: CLI rejected argument/subcommand as unknown (clap exit {:?}): {}",
         out.exit_code,
         truncate_preview(&out.stderr, 300)
@@ -482,10 +446,7 @@ pub(crate) fn assert_not_clap_usage_error(
     Ok(())
 }
 
-pub(crate) fn item_fixture_path(
-    it: &ItemSpec,
-    fixtures: &MaterializedFixtures,
-) -> std::path::PathBuf {
+pub(crate) fn item_fixture_path(it: &ItemSpec, fixtures: &MaterializedFixtures) -> std::path::PathBuf {
     it.fixture_kind.resolve_dir(fixtures).join(it.fixture_rel)
 }
 
@@ -531,12 +492,7 @@ pub(crate) fn build_cli_readonly_args_ext(
             } else {
                 f_path.display().to_string()
             };
-            args.extend([
-                flag.to_string(),
-                target_str,
-                "--format".into(),
-                "json".into(),
-            ]);
+            args.extend([flag.to_string(), target_str, "--format".into(), "json".into()]);
         }
         CliInputStyle::FlagOffline(flag) => {
             args.extend([
@@ -559,11 +515,7 @@ pub(crate) fn build_cli_readonly_args_ext(
         }
         CliInputStyle::SourceDirParent => {
             let parent = f_path.parent().context("fixture has no parent dir")?;
-            args.extend([
-                "--source-dir".into(),
-                parent.display().to_string(),
-                "--json".into(),
-            ]);
+            args.extend(["--source-dir".into(), parent.display().to_string(), "--json".into()]);
         }
         CliInputStyle::OfflineNoFile => {
             args.extend(["--offline".into(), "--format".into(), "json".into()]);
@@ -615,11 +567,7 @@ pub(crate) fn verify_cli_json_output_mode(
     require_nonempty_rows: bool,
 ) -> anyhow::Result<usize> {
     let trimmed = stdout.trim();
-    ensure!(
-        !trimmed.is_empty(),
-        "item {:?} emitted empty stdout",
-        it.name
-    );
+    ensure!(!trimmed.is_empty(), "item {:?} emitted empty stdout", it.name);
     let val: Value = serde_json::from_str(trimmed).with_context(|| {
         format!(
             "item {:?} CLI stdout is not valid JSON: {}",
@@ -683,10 +631,7 @@ pub(crate) fn verify_cli_json_output_mode(
     }
 }
 
-pub(crate) fn build_mcp_readonly_args(
-    it: &ItemSpec,
-    fixtures: &MaterializedFixtures,
-) -> anyhow::Result<Value> {
+pub(crate) fn build_mcp_readonly_args(it: &ItemSpec, fixtures: &MaterializedFixtures) -> anyhow::Result<Value> {
     build_mcp_readonly_args_ext(it, fixtures, None, None)
 }
 
@@ -734,16 +679,10 @@ pub(crate) fn verify_mcp_json_output(
     match &val {
         Value::Array(arr) => {
             if require_nonempty_rows {
-                ensure!(
-                    !arr.is_empty(),
-                    "MCP tool '{tool_name}' returned empty JSON array []"
-                );
+                ensure!(!arr.is_empty(), "MCP tool '{tool_name}' returned empty JSON array []");
             }
             for (idx, elem) in arr.iter().enumerate() {
-                ensure!(
-                    elem.is_object(),
-                    "MCP tool '{tool_name}' element {idx} is not object"
-                );
+                ensure!(elem.is_object(), "MCP tool '{tool_name}' element {idx} is not object");
             }
             Ok(arr.len())
         }
@@ -767,19 +706,13 @@ pub(crate) fn verify_mcp_json_output(
                     );
                 }
                 if !rows.is_empty() {
-                    ensure!(
-                        rows[0].is_object(),
-                        "MCP tool '{tool_name}' row[0] is not an object"
-                    );
+                    ensure!(rows[0].is_object(), "MCP tool '{tool_name}' row[0] is not an object");
                 }
                 return Ok(rows.len());
             }
             if let Some(entries) = obj.get("entries").and_then(Value::as_array) {
                 if require_nonempty_rows {
-                    ensure!(
-                        !entries.is_empty(),
-                        "MCP tool '{tool_name}' returned 0 entries"
-                    );
+                    ensure!(!entries.is_empty(), "MCP tool '{tool_name}' returned 0 entries");
                 }
                 if !entries.is_empty() {
                     ensure!(
@@ -873,22 +806,12 @@ pub(crate) fn run_domain_cargo_check_test(
     }
     let fg = fg_for_check(chk)?;
     let ws_dir = session.workspace_dir(fg.workspace);
-    let crate_toml = ws_dir
-        .join("crates")
-        .join(fg.domain_crate)
-        .join("Cargo.toml");
+    let crate_toml = ws_dir.join("crates").join(fg.domain_crate).join("Cargo.toml");
     let pkg_args: Vec<&str> = if crate_toml.is_file() {
         let needs_test_support = fg.domain_crate == "winctl2rust-cmd"
             && std::fs::read_to_string(&crate_toml).is_ok_and(|s| s.contains("test-support"));
         if needs_test_support {
-            vec![
-                "test",
-                "--offline",
-                "-p",
-                fg.domain_crate,
-                "--features",
-                "test-support",
-            ]
+            vec!["test", "--offline", "-p", fg.domain_crate, "--features", "test-support"]
         } else {
             vec!["test", "--offline", "-p", fg.domain_crate]
         }
@@ -1017,10 +940,7 @@ pub(crate) fn run_domain_mcp_tools(
                 .with_context(|| format!("mcp --tools '{name}' missing annotations object"))?;
             ensure!(
                 ann.get("readOnlyHint").and_then(|v| v.as_bool()).is_some()
-                    && ann
-                        .get("destructiveHint")
-                        .and_then(|v| v.as_bool())
-                        .is_some(),
+                    && ann.get("destructiveHint").and_then(|v| v.as_bool()).is_some(),
                 "mcp --tools '{name}' missing readOnlyHint/destructiveHint booleans"
             );
         }
@@ -1089,8 +1009,7 @@ pub(crate) fn run_domain_mcp_jsonrpc(
     } else {
         None
     };
-    let (spawn_args, envs_owned) =
-        mcp_spawn_args_and_env(fg.workspace, gac_tmp.as_ref().map(|t| t.path()));
+    let (spawn_args, envs_owned) = mcp_spawn_args_and_env(fg.workspace, gac_tmp.as_ref().map(|t| t.path()));
     let env_refs: Vec<(&str, &str)> = envs_owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
 
     let mut mcp = McpSession::spawn(&bin, spawn_args, &env_refs)?;
@@ -1124,8 +1043,7 @@ pub(crate) fn run_domain_mcp_jsonrpc(
         let resp = mcp.tools_call(it.mcp_tool, args)?;
         let text = assert_tool_call_ok(&resp, it.mcp_tool)?;
         let require_nonempty = it.expects_nonempty_rows
-            && !(fg.id == "FG-27"
-                && matches!(it.mcp_tool, "pe_exports" | "pe_icons" | "pe_dotnet"));
+            && !(fg.id == "FG-27" && matches!(it.mcp_tool, "pe_exports" | "pe_icons" | "pe_dotnet"));
         let rows = verify_mcp_json_output(&text, it.mcp_tool, require_nonempty)?;
         total_rows += rows;
         called += 1;

@@ -37,9 +37,7 @@ pub fn compress_block(input: &[u8]) -> Vec<u8> {
             // Extend match up to input.len() - 5
             let max_match_end = input.len() - 5;
             let mut match_len = 4usize;
-            while pos + match_len < max_match_end
-                && input[candidate + match_len] == input[pos + match_len]
-            {
+            while pos + match_len < max_match_end && input[candidate + match_len] == input[pos + match_len] {
                 match_len += 1;
             }
 
@@ -85,10 +83,7 @@ pub fn decompress_block(block: &[u8], expected_len: usize) -> Result<Vec<u8>> {
         bail!("LZ4 expected_len {} exceeds safety cap", expected_len);
     }
     if block.is_empty() {
-        ensure!(
-            expected_len == 0,
-            "empty LZ4 block for non-zero expected_len"
-        );
+        ensure!(expected_len == 0, "empty LZ4 block for non-zero expected_len");
         return Ok(Vec::new());
     }
 
@@ -115,8 +110,7 @@ pub fn decompress_block(block: &[u8], expected_len: usize) -> Result<Vec<u8>> {
         }
 
         ensure!(
-            ip.checked_add(lit_len)
-                .is_some_and(|end| end <= block.len()),
+            ip.checked_add(lit_len).is_some_and(|end| end <= block.len()),
             "truncated LZ4 literals"
         );
         out.extend_from_slice(&block[ip..ip + lit_len]);
@@ -132,11 +126,7 @@ pub fn decompress_block(block: &[u8], expected_len: usize) -> Result<Vec<u8>> {
         );
         let offset = u16::from_le_bytes([block[ip], block[ip + 1]]) as usize;
         ip += 2;
-        ensure!(
-            offset > 0 && offset <= out.len(),
-            "invalid LZ4 match offset {}",
-            offset
-        );
+        ensure!(offset > 0 && offset <= out.len(), "invalid LZ4 match offset {}", offset);
 
         let mut match_len = (token & 0x0F) as usize + 4;
         if (token & 0x0F) == 15 {
@@ -154,9 +144,7 @@ pub fn decompress_block(block: &[u8], expected_len: usize) -> Result<Vec<u8>> {
         }
 
         ensure!(
-            out.len()
-                .checked_add(match_len)
-                .is_some_and(|end| end <= expected_len),
+            out.len().checked_add(match_len).is_some_and(|end| end <= expected_len),
             "LZ4 output exceeds expected_len {}",
             expected_len
         );
@@ -185,11 +173,7 @@ pub fn encode_mozlz4(raw: &[u8]) -> Vec<u8> {
 }
 
 pub fn decode_mozlz4(data: &[u8]) -> Result<Vec<u8>> {
-    ensure!(
-        data.len() >= 12,
-        "mozLz40 payload too short ({} bytes)",
-        data.len()
-    );
+    ensure!(data.len() >= 12, "mozLz40 payload too short ({} bytes)", data.len());
     ensure!(&data[0..8] == MOZLZZ4_MAGIC, "invalid mozLz40 magic");
     let expected_len = u32::from_le_bytes([data[8], data[9], data[10], data[11]]) as usize;
     decompress_block(&data[12..], expected_len)

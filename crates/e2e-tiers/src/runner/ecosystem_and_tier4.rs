@@ -34,14 +34,7 @@ pub(crate) fn run_ecosystem_offline_functional_check(
             let rb = session
                 .run_cli(
                     TargetWorkspace::Guap,
-                    &[
-                        "--offline",
-                        "--state-dir",
-                        &state_str,
-                        "runbook",
-                        "list",
-                        "--json",
-                    ],
+                    &["--offline", "--state-dir", &state_str, "runbook", "list", "--json"],
                 )?
                 .context("guap binary missing")?;
             ensure!(
@@ -58,14 +51,7 @@ pub(crate) fn run_ecosystem_offline_functional_check(
             let cv = session
                 .run_cli(
                     TargetWorkspace::Guap,
-                    &[
-                        "--offline",
-                        "--state-dir",
-                        &state_str,
-                        "custody",
-                        "verify",
-                        "--json",
-                    ],
+                    &["--offline", "--state-dir", &state_str, "custody", "verify", "--json"],
                 )?
                 .context("guap binary missing")?;
             ensure!(
@@ -116,26 +102,18 @@ pub(crate) fn run_ecosystem_offline_functional_check(
             };
             mcp.initialize()?;
             let eml_path = cfg.fixtures.mail_dir.join("sample_attachment.eml");
-            let resp = mcp.tools_call(
-                "mail2mail_audit",
-                json!({ "path": eml_path.display().to_string() }),
-            )?;
+            let resp = mcp.tools_call("mail2mail_audit", json!({ "path": eml_path.display().to_string() }))?;
             let txt = assert_tool_call_ok(&resp, "mail2mail_audit")?;
             let val: Value = serde_json::from_str(&txt)?;
             ensure!(
                 val.get("status").and_then(Value::as_str) == Some("success")
                     && val.get("total_items").and_then(Value::as_u64).unwrap_or(0) >= 1
-                    && !val
-                        .get("root_sha256")
-                        .and_then(Value::as_str)
-                        .unwrap_or("")
-                        .is_empty(),
+                    && !val.get("root_sha256").and_then(Value::as_str).unwrap_or("").is_empty(),
                 "mail2mail_audit returned unexpected payload: {val}"
             );
             let _ = mcp.close()?;
             Ok(CheckOutcome::Pass(
-                "mail2mail offline read-only audit computed SHA-256 root on sample_attachment.eml"
-                    .to_string(),
+                "mail2mail offline read-only audit computed SHA-256 root on sample_attachment.eml".to_string(),
             ))
         }
         other => bail!("unexpected ecosystem workspace {other:?}"),
@@ -254,19 +232,13 @@ pub(crate) fn run_ecosystem_boundary(
                 };
                 mcp.initialize()?;
                 let missing_eml = tmp.path().join("missing_mail.eml");
-                let resp = mcp.tools_call(
-                    "mail2mail_sniff",
-                    json!({ "path": missing_eml.display().to_string() }),
-                )?;
+                let resp = mcp.tools_call("mail2mail_sniff", json!({ "path": missing_eml.display().to_string() }))?;
                 let is_err = resp
                     .pointer("/result/isError")
                     .and_then(Value::as_bool)
                     .unwrap_or(false)
                     || resp.get("error").is_some();
-                ensure!(
-                    is_err,
-                    "mail2mail_sniff unexpectedly succeeded on missing path: {resp}"
-                );
+                ensure!(is_err, "mail2mail_sniff unexpectedly succeeded on missing path: {resp}");
                 mcp.ping()?;
                 let _ = mcp.close()?;
                 Ok(CheckOutcome::Pass(
@@ -354,9 +326,7 @@ pub(crate) fn run_ecosystem_boundary(
             )?;
             let (typed_tool, typed_bad_args) = match fg.workspace {
                 TargetWorkspace::Guap => ("guap_find_tools", json!({ "query": 123 })),
-                TargetWorkspace::Robocopy2Rust => {
-                    ("robocopy2rust_decode_exit_code", json!({ "code": "bad" }))
-                }
+                TargetWorkspace::Robocopy2Rust => ("robocopy2rust_decode_exit_code", json!({ "code": "bad" })),
                 TargetWorkspace::Mail2Mail => ("mail2mail_sniff", json!({ "path": 123 })),
                 other => bail!("unexpected ecosystem workspace {other:?}"),
             };
@@ -367,11 +337,7 @@ pub(crate) fn run_ecosystem_boundary(
                 &format!("{} object-level invalid schema on '{typed_tool}'", fg.name),
             )?;
             let unknown = mcp.tools_call("__nonexistent_e2e_tool", json!({}))?;
-            assert_jsonrpc_error_code(
-                &unknown,
-                METHOD_NOT_FOUND_CODE,
-                &format!("{} unknown tool", fg.name),
-            )?;
+            assert_jsonrpc_error_code(&unknown, METHOD_NOT_FOUND_CODE, &format!("{} unknown tool", fg.name))?;
             mcp.ping()?;
             let _ = mcp.close()?;
             Ok(CheckOutcome::Pass(format!(
@@ -442,40 +408,31 @@ pub(crate) fn run_ecosystem_boundary(
             ) {
                 let mut dry_mcp = match fg.workspace {
                     TargetWorkspace::Robocopy2Rust => {
-                        let bin =
-                            match require_domain_binary(TargetWorkspace::Robocopy2Rust, session)? {
-                                Ok(b) => b,
-                                Err(skip) => return Ok(skip),
-                            };
+                        let bin = match require_domain_binary(TargetWorkspace::Robocopy2Rust, session)? {
+                            Ok(b) => b,
+                            Err(skip) => return Ok(skip),
+                        };
                         McpSession::spawn(&bin, &["mcp", "--dry-run-only"], &[])?
                     }
                     TargetWorkspace::Mail2Mail => {
                         let py = find_python_exe().context("python missing")?;
-                        let script = session
-                            .workspace_dir(TargetWorkspace::Mail2Mail)
-                            .join("mail2mcp.py");
+                        let script = session.workspace_dir(TargetWorkspace::Mail2Mail).join("mail2mcp.py");
                         let script_str = script.display().to_string();
-                        McpSession::spawn(
-                            Path::new(&py),
-                            &[script_str.as_str(), "--dry-run-only"],
-                            &[],
-                        )?
+                        McpSession::spawn(Path::new(&py), &[script_str.as_str(), "--dry-run-only"], &[])?
                     }
                     _ => unreachable!(),
                 };
                 let dry_init = dry_mcp.initialize()?;
                 assert_guap_rollback_capability(&dry_init, fg.name)?;
 
-                let bad_dry_resp =
-                    dry_mcp.tools_call(tool, json!({ "source": 123, "dry_run": true }))?;
+                let bad_dry_resp = dry_mcp.tools_call(tool, json!({ "source": 123, "dry_run": true }))?;
                 assert_jsonrpc_error_code(
                     &bad_dry_resp,
                     INVALID_PARAMS_CODE,
                     &format!("{} --dry-run-only schema on '{tool}'", fg.name),
                 )?;
 
-                let bad_rb =
-                    dry_mcp.guap_rollback(json!({ "snapshot": "malformed", "dry_run": true }))?;
+                let bad_rb = dry_mcp.guap_rollback(json!({ "snapshot": "malformed", "dry_run": true }))?;
                 assert_jsonrpc_error_code(
                     &bad_rb,
                     INVALID_PARAMS_CODE,
@@ -517,9 +474,7 @@ pub(crate) fn run_ecosystem_boundary(
     }
 }
 
-pub(crate) fn run_ecosystem_tier3_guap(
-    session: &mut WorkspaceSession,
-) -> anyhow::Result<CheckOutcome> {
+pub(crate) fn run_ecosystem_tier3_guap(session: &mut WorkspaceSession) -> anyhow::Result<CheckOutcome> {
     let bin = match require_domain_binary(TargetWorkspace::Guap, session)? {
         Ok(b) => b,
         Err(skip) => return Ok(skip),
@@ -530,14 +485,7 @@ pub(crate) fn run_ecosystem_tier3_guap(
     let csv_out = session
         .run_cli(
             TargetWorkspace::Guap,
-            &[
-                "--offline",
-                "--state-dir",
-                &state_str,
-                "suites",
-                "--format",
-                "csv",
-            ],
+            &["--offline", "--state-dir", &state_str, "suites", "--format", "csv"],
         )?
         .context("guap binary missing")?;
     ensure!(
@@ -551,18 +499,11 @@ pub(crate) fn run_ecosystem_tier3_guap(
     let init_resp = mcp.initialize()?;
     assert_guap_rollback_capability(&init_resp, "guap")?;
 
-    let found_avail = mcp.tools_call(
-        "guap_find_tools",
-        json!({ "query": "process", "available_only": true }),
-    )?;
+    let found_avail = mcp.tools_call("guap_find_tools", json!({ "query": "process", "available_only": true }))?;
     let _ = assert_tool_call_ok(&found_avail, "guap_find_tools")?;
 
     let bad_stage = mcp.tools_call("guap_stage_fix", json!({ "tool": 123 }))?;
-    assert_jsonrpc_error_code(
-        &bad_stage,
-        INVALID_PARAMS_CODE,
-        "guap_stage_fix invalid schema",
-    )?;
+    assert_jsonrpc_error_code(&bad_stage, INVALID_PARAMS_CODE, "guap_stage_fix invalid schema")?;
 
     let preview = mcp.tools_call(
         "guap_stage_fix",
@@ -627,21 +568,10 @@ pub(crate) fn run_ecosystem_tier3_guap(
             "rationale": "usb lockout check"
         }),
     )?;
-    assert_jsonrpc_error_code(
-        &usb_stage,
-        POLICY_DENIED_CODE,
-        "guap usb-forensics guap_stage_fix",
-    )?;
+    assert_jsonrpc_error_code(&usb_stage, POLICY_DENIED_CODE, "guap usb-forensics guap_stage_fix")?;
     let usb_rb = usb_mcp.guap_rollback(json!({ "snapshot": "malformed" }))?;
-    assert_jsonrpc_error_code(
-        &usb_rb,
-        POLICY_DENIED_CODE,
-        "guap usb-forensics guap/rollback",
-    )?;
-    let usb_ro_mut = usb_mcp.tools_call(
-        "guap_call_readonly",
-        json!({ "tool": "sys2rust/hw_service_control" }),
-    )?;
+    assert_jsonrpc_error_code(&usb_rb, POLICY_DENIED_CODE, "guap usb-forensics guap/rollback")?;
+    let usb_ro_mut = usb_mcp.tools_call("guap_call_readonly", json!({ "tool": "sys2rust/hw_service_control" }))?;
     assert_jsonrpc_error_code(
         &usb_ro_mut,
         POLICY_DENIED_CODE,
@@ -676,13 +606,7 @@ pub(crate) fn run_ecosystem_tier3_guap(
     let root_str = session.guap_root.display().to_string();
     let mut live_mcp = McpSession::spawn(
         &bin,
-        &[
-            "--workspace-root",
-            &root_str,
-            "--state-dir",
-            &live_state_str,
-            "mcp",
-        ],
+        &["--workspace-root", &root_str, "--state-dir", &live_state_str, "mcp"],
         &[],
     )?;
     live_mcp.initialize()?;
@@ -721,9 +645,7 @@ pub(crate) fn run_ecosystem_tier3_guap(
             .and_then(Value::as_array);
         let has_ready_robo = tools_arr.is_some_and(|arr| {
             arr.iter().any(|m| {
-                m.get("qualified_id")
-                    .or_else(|| m.get("tool"))
-                    .and_then(Value::as_str)
+                m.get("qualified_id").or_else(|| m.get("tool")).and_then(Value::as_str)
                     == Some("robocopy2rust/robocopy2rust_decode_exit_code")
                     || m.get("suite_id").and_then(Value::as_str) == Some("robocopy2rust")
             })
@@ -785,9 +707,7 @@ pub(crate) fn run_ecosystem_tier3_guap(
     ))
 }
 
-pub(crate) fn run_ecosystem_tier3_robocopy(
-    session: &mut WorkspaceSession,
-) -> anyhow::Result<CheckOutcome> {
+pub(crate) fn run_ecosystem_tier3_robocopy(session: &mut WorkspaceSession) -> anyhow::Result<CheckOutcome> {
     let bin = match require_domain_binary(TargetWorkspace::Robocopy2Rust, session)? {
         Ok(b) => b,
         Err(skip) => return Ok(skip),
@@ -805,10 +725,7 @@ pub(crate) fn run_ecosystem_tier3_robocopy(
     )?;
     let built_txt = assert_tool_call_ok(&built, "robocopy2rust_build_command")?;
     let built_val: Value = serde_json::from_str(&built_txt)?;
-    let cmd_line = built_val
-        .get("command_line")
-        .and_then(Value::as_str)
-        .unwrap_or("");
+    let cmd_line = built_val.get("command_line").and_then(Value::as_str).unwrap_or("");
     ensure!(
         cmd_line.contains("/L"),
         "robocopy2rust_build_command with dry_run=true missing /L flag: {cmd_line}"
@@ -837,8 +754,7 @@ pub(crate) fn run_ecosystem_tier3_robocopy(
     );
     let _ = mcp.close()?;
     Ok(CheckOutcome::Pass(
-        "T3-36 robocopy2rust /L dry-run builder + -32003 gates on run & profiles save verified"
-            .to_string(),
+        "T3-36 robocopy2rust /L dry-run builder + -32003 gates on run & profiles save verified".to_string(),
     ))
 }
 
@@ -909,10 +825,7 @@ pub(crate) fn verify_downstream_gui_wiring(guap_root: &Path) -> anyhow::Result<u
         "guap",
     ];
     for suite in suites {
-        let win32_dir = guap_root
-            .join(suite)
-            .join("crates")
-            .join(format!("{suite}-win32"));
+        let win32_dir = guap_root.join(suite).join("crates").join(format!("{suite}-win32"));
         if win32_dir.join("Cargo.toml").is_file() {
             let manifest_path = win32_dir.join("app.manifest");
             ensure!(
@@ -923,17 +836,12 @@ pub(crate) fn verify_downstream_gui_wiring(guap_root: &Path) -> anyhow::Result<u
             );
             let manifest_txt = std::fs::read_to_string(&manifest_path)?;
             ensure!(
-                manifest_txt.contains("Microsoft.Windows.Common-Controls")
-                    && manifest_txt.contains("6.0.0.0"),
+                manifest_txt.contains("Microsoft.Windows.Common-Controls") && manifest_txt.contains("6.0.0.0"),
                 "{}-win32 app.manifest missing ComCtl v6 6.0.0.0 entry",
                 suite
             );
             let build_rs = win32_dir.join("build.rs");
-            ensure!(
-                build_rs.is_file(),
-                "{}-win32 missing build.rs manifest embedder",
-                suite
-            );
+            ensure!(build_rs.is_file(), "{}-win32 missing build.rs manifest embedder", suite);
             verified_crates += 1;
         }
     }
@@ -965,18 +873,10 @@ pub(crate) fn run_tier4_scenario(
             "guap-mcp",
         ] {
             let cargo_toml = guap_kit_root.join("crates").join(krate).join("Cargo.toml");
-            ensure!(
-                cargo_toml.is_file(),
-                "T4-S16 missing {}",
-                cargo_toml.display()
-            );
+            ensure!(cargo_toml.is_file(), "T4-S16 missing {}", cargo_toml.display());
         }
-        let win32_cargo = std::fs::read_to_string(
-            guap_kit_root
-                .join("crates")
-                .join("guap-gui-win32")
-                .join("Cargo.toml"),
-        )?;
+        let win32_cargo =
+            std::fs::read_to_string(guap_kit_root.join("crates").join("guap-gui-win32").join("Cargo.toml"))?;
         ensure!(
             win32_cargo.contains("native-host"),
             "T4-S16 guap-gui-win32 Cargo.toml missing native-host feature"
@@ -989,13 +889,7 @@ pub(crate) fn run_tier4_scenario(
         } else {
             let n_ws = run_guap_kit_cargo_test_checked(
                 session,
-                &[
-                    "test",
-                    "--offline",
-                    "--workspace",
-                    "--exclude",
-                    "guap-gui-win32",
-                ],
+                &["test", "--offline", "--workspace", "--exclude", "guap-gui-win32"],
                 10,
             )?;
             let n_w32 = run_guap_kit_cargo_test_checked(
@@ -1052,14 +946,7 @@ pub(crate) fn run_tier4_scenario(
         let cv_out = session
             .run_cli(
                 TargetWorkspace::Guap,
-                &[
-                    "--offline",
-                    "--state-dir",
-                    &state_str,
-                    "custody",
-                    "verify",
-                    "--json",
-                ],
+                &["--offline", "--state-dir", &state_str, "custody", "verify", "--json"],
             )?
             .context("guap binary missing")?;
         ensure!(
@@ -1164,8 +1051,7 @@ pub(crate) fn run_tier4_scenario(
         );
         let _ = mcp.close()?;
         return Ok(CheckOutcome::Pass(
-            "T4-S18 robocopy2rust command build (/L), script export, exit decode & -32003 gate passed"
-                .to_string(),
+            "T4-S18 robocopy2rust command build (/L), script export, exit decode & -32003 gate passed".to_string(),
         ));
     }
 
@@ -1185,20 +1071,14 @@ pub(crate) fn run_tier4_scenario(
         let _: Value = serde_json::from_str(&assert_tool_call_ok(&info, "mail2mail_info")?)?;
 
         let sniff = mcp.tools_call("mail2mail_sniff", json!({ "path": eml_str }))?;
-        let sniff_val: Value =
-            serde_json::from_str(&assert_tool_call_ok(&sniff, "mail2mail_sniff")?)?;
+        let sniff_val: Value = serde_json::from_str(&assert_tool_call_ok(&sniff, "mail2mail_sniff")?)?;
         ensure!(sniff_val.get("format").and_then(Value::as_str) == Some("EML"));
 
         let audit = mcp.tools_call("mail2mail_audit", json!({ "path": eml_str }))?;
-        let audit_val: Value =
-            serde_json::from_str(&assert_tool_call_ok(&audit, "mail2mail_audit")?)?;
+        let audit_val: Value = serde_json::from_str(&assert_tool_call_ok(&audit, "mail2mail_audit")?)?;
         ensure!(
             audit_val.get("status").and_then(Value::as_str) == Some("success")
-                && audit_val
-                    .get("total_items")
-                    .and_then(Value::as_u64)
-                    .unwrap_or(0)
-                    >= 1
+                && audit_val.get("total_items").and_then(Value::as_u64).unwrap_or(0) >= 1
         );
 
         let audit_csv_denied = mcp.tools_call(
@@ -1209,10 +1089,7 @@ pub(crate) fn run_tier4_scenario(
             }),
         )?;
         ensure!(
-            audit_csv_denied
-                .pointer("/error/code")
-                .and_then(Value::as_i64)
-                == Some(-32003),
+            audit_csv_denied.pointer("/error/code").and_then(Value::as_i64) == Some(-32003),
             "T4-S19 mail2mail_audit with output_csv expected -32003, got {audit_csv_denied}"
         );
 
@@ -1229,8 +1106,7 @@ pub(crate) fn run_tier4_scenario(
         );
         let _ = mcp.close()?;
         return Ok(CheckOutcome::Pass(
-            "T4-S19 mail2mail info + sniff + read-only audit + -32003 disk-write gates passed"
-                .to_string(),
+            "T4-S19 mail2mail info + sniff + read-only audit + -32003 disk-write gates passed".to_string(),
         ));
     }
 
@@ -1239,11 +1115,7 @@ pub(crate) fn run_tier4_scenario(
         return Ok(skip);
     }
 
-    let primary_item_idx = fg
-        .items
-        .iter()
-        .position(|it| it.expects_nonempty_rows)
-        .unwrap_or(0);
+    let primary_item_idx = fg.items.iter().position(|it| it.expects_nonempty_rows).unwrap_or(0);
     let csv_str = verify_suite_export_and_custody(fg, primary_item_idx, cfg, session)?;
     let mut extra_note = String::new();
     match id {
@@ -1251,11 +1123,7 @@ pub(crate) fn run_tier4_scenario(
             if let CheckOutcome::Pass(gate_msg) = verify_suite_mutating_gate(fg, cfg, session)? {
                 extra_note.push_str(&format!("; {gate_msg}"));
             }
-            if cfg.target == TargetWorkspace::All
-                && session
-                    .resolve_binary(TargetWorkspace::Chrome2Rust)?
-                    .is_some()
-            {
+            if cfg.target == TargetWorkspace::All && session.resolve_binary(TargetWorkspace::Chrome2Rust)?.is_some() {
                 let fg12 = find_feature_group("FG-12").context("missing FG-12")?;
                 let _ = verify_suite_export_and_custody(fg12, 13, cfg, session)?;
                 extra_note.push_str(" + chrome2rust unified history custody");
@@ -1264,9 +1132,7 @@ pub(crate) fn run_tier4_scenario(
         "T4-S12" => {
             check_no_r4_secret_leak("T4-S12 exported CSV (radio.wifi-info)", &csv_str)?;
             verify_net2rust_radio_r4_redaction("T4-S12", fg, cfg, session)?;
-            extra_note.push_str(
-                " + R4 zero-keyMaterial/PSK check (radio.wifi-info & radio.wifi-profiles)",
-            );
+            extra_note.push_str(" + R4 zero-keyMaterial/PSK check (radio.wifi-info & radio.wifi-profiles)");
         }
         "T4-S14" if cfg.target == TargetWorkspace::All => {
             if session.resolve_binary(TargetWorkspace::Fs2Rust)?.is_some() {

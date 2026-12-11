@@ -14,9 +14,8 @@ use std::path::PathBuf;
 use proc_macro2::{Delimiter, Span, TokenStream, TokenTree};
 use syn::visit::{self, Visit};
 use syn::{
-    Attribute, Block, Expr, Fields, FnArg, GenericArgument, ImplItemFn, Item, ItemEnum, ItemFn,
-    ItemMacro, ItemMod, ItemStruct, ItemType, ItemUse, Local, Pat, PathArguments, ReturnType, Stmt,
-    TraitItemFn, Type, UseTree,
+    Attribute, Block, Expr, Fields, FnArg, GenericArgument, ImplItemFn, Item, ItemEnum, ItemFn, ItemMacro, ItemMod,
+    ItemStruct, ItemType, ItemUse, Local, Pat, PathArguments, ReturnType, Stmt, TraitItemFn, Type, UseTree,
 };
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -426,16 +425,11 @@ impl RustAstIndex {
         starts
     }
 
-    pub(crate) fn build_raw_from_syn<'a>(
-        rel_norm: &str,
-        content: &'a str,
-        file: &'a syn::File,
-    ) -> RawParsedAst<'a> {
+    pub(crate) fn build_raw_from_syn<'a>(rel_norm: &str, content: &'a str, file: &'a syn::File) -> RawParsedAst<'a> {
         let line_starts = Self::compute_line_starts(content);
         let lower_path = rel_norm.to_ascii_lowercase();
-        let is_path_test = lower_path.contains("/tests/")
-            || lower_path.ends_with("/tests.rs")
-            || lower_path == "tests.rs";
+        let is_path_test =
+            lower_path.contains("/tests/") || lower_path.ends_with("/tests.rs") || lower_path == "tests.rs";
 
         let mut collector = FileCollector {
             content,
@@ -458,19 +452,13 @@ impl RustAstIndex {
         while changed {
             changed = false;
             for (rename, orig) in &collector.use_aliases {
-                if collector.command_types.contains(orig)
-                    && collector.command_types.insert(rename.clone())
-                {
+                if collector.command_types.contains(orig) && collector.command_types.insert(rename.clone()) {
                     changed = true;
                 }
             }
             for (alias_name, target_last) in &collector.raw_type_aliases {
-                let target_resolved = collector
-                    .use_aliases
-                    .get(target_last)
-                    .unwrap_or(target_last);
-                if (collector.command_types.contains(target_last)
-                    || collector.command_types.contains(target_resolved))
+                let target_resolved = collector.use_aliases.get(target_last).unwrap_or(target_last);
+                if (collector.command_types.contains(target_last) || collector.command_types.contains(target_resolved))
                     && collector.command_types.insert(alias_name.clone())
                 {
                     changed = true;
@@ -481,8 +469,7 @@ impl RustAstIndex {
         let mut macro_taint: HashMap<String, SinkFlags> = HashMap::new();
         let mut macro_calls_in_macro: HashMap<String, Vec<String>> = HashMap::new();
         for (name, tokens) in &collector.raw_macros {
-            let (flags, invoked) =
-                scan_tokens_for_sinks(tokens, &collector.command_types, &collector.use_aliases);
+            let (flags, invoked) = scan_tokens_for_sinks(tokens, &collector.command_types, &collector.use_aliases);
             macro_taint.insert(name.clone(), flags);
             macro_calls_in_macro.insert(name.clone(), invoked);
         }
@@ -574,9 +561,7 @@ impl RustAstIndex {
                 && (lower_name.contains("sanitize")
                     || lower_name.starts_with("redact")
                     || lower_name.contains("_redact"))
-                && (lower_name.contains("wlan")
-                    || lower_name.contains("keymaterial")
-                    || lower_name.contains("_r4"))
+                && (lower_name.contains("wlan") || lower_name.contains("keymaterial") || lower_name.contains("_r4"))
             {
                 Some(WlanHelperKind::PrimarySanitizer)
             } else if lower_name.starts_with("assert_r4_clean")
@@ -595,10 +580,7 @@ impl RustAstIndex {
                 || lower_name.contains("_km_")
                 || (raw_fn.name == "build"
                     && raw_fn.ret_type_str.as_deref() == Some("Option<Self>")
-                    && body_visitor
-                        .callees
-                        .iter()
-                        .any(|c| c == "analyze_cross_cell_segment"))
+                    && body_visitor.callees.iter().any(|c| c == "analyze_cross_cell_segment"))
                 || matches!(
                     raw_fn.name.as_str(),
                     "contains_block_html_tag"
@@ -707,9 +689,7 @@ impl RustAstIndex {
         Some(raw.idx)
     }
 
-    pub fn parse_crate_src_group(
-        files: &[(PathBuf, String, String)],
-    ) -> Option<HashMap<PathBuf, Self>> {
+    pub fn parse_crate_src_group(files: &[(PathBuf, String, String)]) -> Option<HashMap<PathBuf, Self>> {
         if files.is_empty() {
             return Some(HashMap::new());
         }
@@ -865,20 +845,12 @@ impl RustAstIndex {
     }
 
     pub fn abs_byte_from_line_offset(&self, line_idx: usize, col_byte: usize) -> usize {
-        let base = self
-            .line_starts
-            .get(line_idx)
-            .copied()
-            .unwrap_or(self.src_len);
+        let base = self.line_starts.get(line_idx).copied().unwrap_or(self.src_len);
         (base + col_byte).min(self.src_len)
     }
 
     pub fn in_test_context(&self, byte_pos: usize) -> bool {
-        self.is_path_test
-            || self
-                .test_spans
-                .iter()
-                .any(|&(s, e)| byte_pos >= s && byte_pos < e)
+        self.is_path_test || self.test_spans.iter().any(|&(s, e)| byte_pos >= s && byte_pos < e)
     }
 
     pub fn enclosing_fn(&self, byte_pos: usize) -> Option<&FnInfo> {
@@ -907,11 +879,7 @@ impl RustAstIndex {
         let mut changed = true;
         while changed {
             changed = false;
-            let snapshot: Vec<(bool, bool)> = self
-                .fns
-                .iter()
-                .map(|f| (f.has_exec_sink, f.has_io_sink))
-                .collect();
+            let snapshot: Vec<(bool, bool)> = self.fns.iter().map(|f| (f.has_exec_sink, f.has_io_sink)).collect();
 
             for f in &mut self.fns {
                 for callee in &f.callees {
@@ -955,11 +923,7 @@ impl RustAstIndex {
         }
     }
 
-    pub(crate) fn verify_wlan_components(
-        &mut self,
-        blocks: &[&Block],
-        impl_has_leaking_method: &HashSet<String>,
-    ) {
+    pub(crate) fn verify_wlan_components(&mut self, blocks: &[&Block], impl_has_leaking_method: &HashSet<String>) {
         if self.file_has_wlan_get_profile {
             return;
         }
@@ -999,9 +963,7 @@ impl RustAstIndex {
             .collect();
         let mut verified_validators: HashSet<String> = seed_cross_crate
             .iter()
-            .filter(|n| {
-                n.starts_with("assert_r4_clean_") || *n == "verify_html_document_or_fragment"
-            })
+            .filter(|n| n.starts_with("assert_r4_clean_") || *n == "verify_html_document_or_fragment")
             .cloned()
             .collect();
         let mut verified_tag_helpers: HashSet<String> = HashSet::new();
@@ -1030,17 +992,16 @@ impl RustAstIndex {
         }
 
         let memo_struct_safe = !self.structs.iter().any(|s| {
-            s.name == "JsonMarkerMemo" && s.fields.iter().any(|ft| match ft {
-                SimpleType::PrimitiveSafe | SimpleType::ByteVec => false,
-                SimpleType::Named(n) => n != "JsonContainerMemo",
-                SimpleType::Option(inner) => {
-                    !matches!(
-                        inner.as_ref(),
-                        SimpleType::PrimitiveSafe | SimpleType::ByteVec
-                    ) && !matches!(inner.as_ref(), SimpleType::Named(n) if n == "JsonContainerMemo")
-                }
-                _ => true,
-            })
+            s.name == "JsonMarkerMemo"
+                && s.fields.iter().any(|ft| match ft {
+                    SimpleType::PrimitiveSafe | SimpleType::ByteVec => false,
+                    SimpleType::Named(n) => n != "JsonContainerMemo",
+                    SimpleType::Option(inner) => {
+                        !matches!(inner.as_ref(), SimpleType::PrimitiveSafe | SimpleType::ByteVec)
+                            && !matches!(inner.as_ref(), SimpleType::Named(n) if n == "JsonContainerMemo")
+                    }
+                    _ => true,
+                })
         });
 
         let safe_memo_helpers: HashSet<String> = self
@@ -1054,11 +1015,7 @@ impl RustAstIndex {
                     && !fn_i.has_thread_spawn
                     && !fn_i.has_global_state_sink
                     && !has_dangerous_wlan_fn_verb(&fn_i.name, true)
-                    && (fn_i
-                        .mut_param_types
-                        .iter()
-                        .any(|t| t == "&mutJsonMarkerMemo")
-                        || fn_i.name.ends_with("_memo"))
+                    && (fn_i.mut_param_types.iter().any(|t| t == "&mutJsonMarkerMemo") || fn_i.name.ends_with("_memo"))
                     && fn_i
                         .mut_param_types
                         .iter()
@@ -1088,9 +1045,7 @@ impl RustAstIndex {
             fp_changed = false;
 
             for (i, f) in self.fns.iter().enumerate() {
-                if f.wlan_kind == Some(WlanHelperKind::TagHelperFn)
-                    && !verified_tag_helpers.contains(&f.name)
-                {
+                if f.wlan_kind == Some(WlanHelperKind::TagHelperFn) && !verified_tag_helpers.contains(&f.name) {
                     let th_mut_ok = !f.has_mut_param
                         || (f.ret_type_str.as_deref() == Some("bool")
                             && f.mut_param_types
@@ -1177,18 +1132,14 @@ impl RustAstIndex {
 
                 match f.wlan_kind {
                     Some(WlanHelperKind::PrimarySanitizer) => {
-                        let calls_unverified_tag_helper = f.callees.iter().any(|c| {
-                            all_tag_helpers.contains(c) && !verified_tag_helpers.contains(c)
-                        });
+                        let calls_unverified_tag_helper = f
+                            .callees
+                            .iter()
+                            .any(|c| all_tag_helpers.contains(c) && !verified_tag_helpers.contains(c));
                         let primary_ok = block_is_genuine_primary_sanitizer(block, f, &sets);
                         let wrap_ok = !primary_ok
                             && (any_primary || self.file_has_verified_primary)
-                            && block_is_valid_sanitizer_wrapper(
-                                block,
-                                f,
-                                &verified_sanitizers,
-                                &verified_validators,
-                            );
+                            && block_is_valid_sanitizer_wrapper(block, f, &verified_sanitizers, &verified_validators);
                         if !f.has_exec_sink
                             && !f.has_io_sink
                             && !has_dangerous_wlan_fn_verb(&f.name, false)
@@ -1236,8 +1187,7 @@ impl RustAstIndex {
             if any_validator {
                 self.file_has_verified_validator = true;
             }
-            self.file_has_verified_wlan =
-                self.file_has_verified_primary || self.file_has_verified_validator;
+            self.file_has_verified_wlan = self.file_has_verified_primary || self.file_has_verified_validator;
         }
 
         if !self.file_has_verified_wlan {
@@ -1279,12 +1229,7 @@ impl RustAstIndex {
                 .enumerate()
                 .filter(|(i, _)| wrapper_verified[*i])
                 .map(|(_, f)| f.name.clone())
-                .chain(
-                    seed_cross_crate
-                        .iter()
-                        .filter(|n| n.starts_with("sanitize_"))
-                        .cloned(),
-                )
+                .chain(seed_cross_crate.iter().filter(|n| n.starts_with("sanitize_")).cloned())
                 .collect();
 
             {
@@ -1304,8 +1249,7 @@ impl RustAstIndex {
                             || f.name.starts_with("sanitize_")
                             || f.name.starts_with("redact_"))
                     {
-                        unsafe_extractions[i] =
-                            block_has_unsafe_wlan_slice_flow(blocks[i], f, &cur_sets);
+                        unsafe_extractions[i] = block_has_unsafe_wlan_slice_flow(blocks[i], f, &cur_sets);
                     }
                 }
             }
@@ -1358,12 +1302,7 @@ impl RustAstIndex {
                     || (!has_unsafe_flow
                         && self.file_has_verified_primary
                         && (json_mask_helper_ok
-                            || block_is_valid_sanitizer_wrapper(
-                                block,
-                                f,
-                                &known_sanitizers,
-                                &verified_validators,
-                            )))
+                            || block_is_valid_sanitizer_wrapper(block, f, &known_sanitizers, &verified_validators)))
                 {
                     wrapper_verified[i] = true;
                     verified_sanitizers.insert(f.name.clone());
@@ -1488,16 +1427,12 @@ impl RustAstIndex {
             if f.has_exec_sink || f.has_io_sink {
                 return false;
             }
-            if rule_id == "R4-API-CRED-05"
-                && (f.has_unsafe_wlan_extraction || (in_test && f.has_slice_or_split))
-            {
+            if rule_id == "R4-API-CRED-05" && (f.has_unsafe_wlan_extraction || (in_test && f.has_slice_or_split)) {
                 return false;
             }
         }
 
-        if rule_id == "R4-API-CRED-05"
-            && matched.eq_ignore_ascii_case("keymaterial")
-            && !self.file_has_wlan_get_profile
+        if rule_id == "R4-API-CRED-05" && matched.eq_ignore_ascii_case("keymaterial") && !self.file_has_wlan_get_profile
         {
             let exact_lit = content.get(lit_start..lit_end).unwrap_or("");
             let exact_lower = exact_lit.to_ascii_lowercase();
@@ -1514,9 +1449,7 @@ impl RustAstIndex {
                     || lit_unprefixed == "\"</keymaterial\""
                     || lit_unprefixed == "\"</keymaterial>\""
                     || (f.wlan_kind == Some(WlanHelperKind::Validator)
-                        && self.is_lit_in_safe_assertion_or_rejection_stmt(
-                            f.id, lit_start, lit_end, rule_id,
-                        )))
+                        && self.is_lit_in_safe_assertion_or_rejection_stmt(f.id, lit_start, lit_end, rule_id)))
             {
                 return true;
             }
@@ -1526,8 +1459,7 @@ impl RustAstIndex {
                     && !ca.has_return_or_block
                     && lit_start >= ca.span.0
                     && lit_end <= ca.span.1
-                    && (ca.callee_name == "sanitize_wlan_profile_xml"
-                        || ca.callee_name.starts_with("redact_wlan"))
+                    && (ca.callee_name == "sanitize_wlan_profile_xml" || ca.callee_name.starts_with("redact_wlan"))
                     && (self.fns.iter().any(|f| {
                         f.name == ca.callee_name
                             && f.is_verified_wlan
@@ -1577,12 +1509,7 @@ impl RustAstIndex {
         false
     }
 
-    pub fn fn_is_genuine_keymaterial_test(
-        &self,
-        f: &FnInfo,
-        lit_start: usize,
-        lit_end: usize,
-    ) -> bool {
+    pub fn fn_is_genuine_keymaterial_test(&self, f: &FnInfo, lit_start: usize, lit_end: usize) -> bool {
         let fn_has_check = f.callees.iter().any(|c| {
             c.starts_with("sanitize_")
                 || c.starts_with("redact_")
@@ -1613,16 +1540,18 @@ impl RustAstIndex {
         if in_call_or_macro {
             return true;
         }
-        if let Some(b) = self.bindings.iter().find(|b| {
-            b.fn_id == Some(f.id) && lit_start >= b.init_span.0 && lit_end <= b.init_span.1
-        }) {
+        if let Some(b) = self
+            .bindings
+            .iter()
+            .find(|b| b.fn_id == Some(f.id) && lit_start >= b.init_span.0 && lit_end <= b.init_span.1)
+        {
             if b.ident.starts_with('_') {
                 return false;
             }
-            return self.ident_uses.get(&b.ident).is_some_and(|uses| {
-                uses.iter()
-                    .any(|&(pos, fid)| fid == Some(f.id) && pos > b.decl_span.1)
-            });
+            return self
+                .ident_uses
+                .get(&b.ident)
+                .is_some_and(|uses| uses.iter().any(|&(pos, fid)| fid == Some(f.id) && pos > b.decl_span.1));
         }
         if let Some((_, rsp, base)) = self
             .assign_targets
@@ -1632,10 +1561,10 @@ impl RustAstIndex {
             if base.starts_with('_') {
                 return false;
             }
-            return self.ident_uses.get(base).is_some_and(|uses| {
-                uses.iter()
-                    .any(|&(pos, fid)| fid == Some(f.id) && pos > rsp.1)
-            });
+            return self
+                .ident_uses
+                .get(base)
+                .is_some_and(|uses| uses.iter().any(|&(pos, fid)| fid == Some(f.id) && pos > rsp.1));
         }
         false
     }

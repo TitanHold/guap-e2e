@@ -294,11 +294,7 @@ fn find_opening_keymaterial_tag(xml: &str) -> Option<&str> {
 "#,
     ] {
         let dir = TempDir::new().unwrap();
-        write_file(
-            dir.path(),
-            "net2rust/crates/net2rust-core/src/r4.rs",
-            helper_src,
-        );
+        write_file(dir.path(), "net2rust/crates/net2rust-core/src/r4.rs", helper_src);
         let r = scan_dir(dir.path());
         assert!(
             !r.passed && r.violations.iter().any(|v| v.rule_id == "R4-API-CRED-05"),
@@ -666,11 +662,7 @@ mod tests {
         ),
     ] {
         let dir = TempDir::new().unwrap();
-        write_file(
-            dir.path(),
-            "net2rust/crates/net2rust-report/src/lib.rs",
-            src,
-        );
+        write_file(dir.path(), "net2rust/crates/net2rust-report/src/lib.rs", src);
         let r = scan_dir(dir.path());
         assert!(
             !r.passed && r.violations.iter().any(|v| v.rule_id == "R4-API-CRED-05"),
@@ -689,11 +681,7 @@ mod tests {
         );
         let r_bad = scan_dir(dir_bad.path());
         assert!(
-            !r_bad.passed
-                && r_bad
-                    .violations
-                    .iter()
-                    .any(|v| v.rule_id == "R4-API-CRED-05"),
+            !r_bad.passed && r_bad.violations.iter().any(|v| v.rule_id == "R4-API-CRED-05"),
             "ADV-4G2 must fail R4-API-CRED-05, got {:?}",
             r_bad.violations
         );
@@ -1135,12 +1123,7 @@ pub fn mask_wifi_payload(xml: &str) -> String {
                 b"MZ\x90\x00callCredEnumerateW\0dumpKeyMaterial\0extractProductKey\0callRunAsDate\0_ZN4evil14CredEnumerateW17h0123456789abcdefE\0_RNvCs123_4evil9RunAsDate\0",
             );
         let r_syn = scan_bins(dir_syn.path());
-        for expected in [
-            "R4-API-CRED-01",
-            "R4-API-CRED-05",
-            "R4-CRED-02",
-            "R4-INJ-01",
-        ] {
+        for expected in ["R4-API-CRED-01", "R4-API-CRED-05", "R4-CRED-02", "R4-INJ-01"] {
             assert!(
                 r_syn.violations.iter().any(|v| v.rule_id == expected),
                 "B5 synthetic must fail {expected}, got {:?}",
@@ -1193,10 +1176,7 @@ fn main() {
     }
 }
 "#;
-        compile_mock_exe(
-            cli_c1_c3_c6a,
-            &dir.path().join("suite/target/release/suite.exe"),
-        );
+        compile_mock_exe(cli_c1_c3_c6a, &dir.path().join("suite/target/release/suite.exe"));
         let r1 = run_r4_scan(&R4ScanConfig {
             guap_root: dir.path().to_path_buf(),
             scan_binaries: false,
@@ -1234,17 +1214,11 @@ fn main() {
 "#;
         compile_mock_exe(
             chr_src,
-            &dir_chr
-                .path()
-                .join("chrome2rust/target/release/browser-cli.exe"),
+            &dir_chr.path().join("chrome2rust/target/release/browser-cli.exe"),
         );
         let r_chr = scan_cli(dir_chr.path());
         assert!(
-            !r_chr.passed
-                && r_chr
-                    .violations
-                    .iter()
-                    .any(|v| v.rule_id == "R4-BASELINE-CHROME"),
+            !r_chr.passed && r_chr.violations.iter().any(|v| v.rule_id == "R4-BASELINE-CHROME"),
             "C1d/C4/C5a/C5b must fail R4-BASELINE-CHROME, got {:?}",
             r_chr.violations
         );
@@ -1259,10 +1233,7 @@ fn main() {
     }
 }
 "#;
-        compile_mock_exe(
-            c4b_src,
-            &dir_c4b.path().join("suite/target/release/c4b-mcp.exe"),
-        );
+        compile_mock_exe(c4b_src, &dir_c4b.path().join("suite/target/release/c4b-mcp.exe"));
         let r_c4b = scan_cli(dir_c4b.path());
         assert!(
             !r_c4b.passed && r_c4b.violations.iter().any(|v| v.rule_id == "R4-INJ-01"),

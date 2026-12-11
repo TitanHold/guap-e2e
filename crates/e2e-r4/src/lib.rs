@@ -49,21 +49,14 @@ fn normalize_exclude_entry(raw: &str) -> Option<String> {
         .trim_start_matches("./")
         .trim_matches('/')
         .to_ascii_lowercase();
-    if trimmed.is_empty() {
-        None
-    } else {
-        Some(trimmed)
-    }
+    if trimmed.is_empty() { None } else { Some(trimmed) }
 }
 
 /// Resolve effective excluded directory names / relative paths from:
 /// 1. Explicit caller / CLI `--exclude-dir` values
 /// 2. `R4_EXCLUDE_DIRS` environment variable (comma-, semicolon-, or colon-separated)
 /// 3. Optional `.r4ignore` file in `guap_root` (one entry per line, `#` comments ignored)
-pub fn collect_effective_excludes(
-    guap_root: &Path,
-    explicit_excludes: &[String],
-) -> HashSet<String> {
+pub fn collect_effective_excludes(guap_root: &Path, explicit_excludes: &[String]) -> HashSet<String> {
     let mut out = HashSet::new();
     for raw in explicit_excludes {
         if let Some(norm) = normalize_exclude_entry(raw) {
@@ -123,24 +116,12 @@ pub fn run_r4_scan_with_excludes(cfg: &R4ScanConfig, exclude_dirs: &[String]) ->
     }
 
     if cfg.scan_cli_mcp {
-        scan_cli_and_mcp_with_excludes(
-            &cfg.guap_root,
-            &registry,
-            &effective_excludes,
-            &mut violations,
-        )?;
+        scan_cli_and_mcp_with_excludes(&cfg.guap_root, &registry, &effective_excludes, &mut violations)?;
     }
 
     // Deduplicate identical violations while preserving deterministic order
     let mut seen = HashSet::new();
-    violations.retain(|v| {
-        seen.insert((
-            v.rule_id.clone(),
-            v.path.clone(),
-            v.line,
-            v.matched_symbol.clone(),
-        ))
-    });
+    violations.retain(|v| seen.insert((v.rule_id.clone(), v.path.clone(), v.line, v.matched_symbol.clone())));
     violations.sort_by(|a, b| {
         a.path
             .cmp(&b.path)

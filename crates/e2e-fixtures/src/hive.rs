@@ -1,6 +1,5 @@
 use crate::util::{
-    FIXED_FILETIME, read_i32_le, read_u16_le, read_u32_le, rot13, utf16le_nul,
-    write_file_deterministic, xor32_u32s,
+    FIXED_FILETIME, read_i32_le, read_u16_le, read_u32_le, rot13, utf16le_nul, write_file_deterministic, xor32_u32s,
 };
 use anyhow::{Result, ensure};
 use std::path::Path;
@@ -107,9 +106,7 @@ impl HbinBuilder {
 fn lh_hash(name: &str) -> u32 {
     let mut hash = 0u32;
     for b in name.bytes() {
-        hash = hash
-            .wrapping_mul(37)
-            .wrapping_add(b.to_ascii_uppercase() as u32);
+        hash = hash.wrapping_mul(37).wrapping_add(b.to_ascii_uppercase() as u32);
     }
     hash
 }
@@ -179,11 +176,7 @@ fn emit_nk_recursive(
         for sub in &node.subkeys {
             let sub_off = emit_nk_recursive(hb, sub, nk_off, sk_off, use_lf, false);
             list_body.extend_from_slice(&sub_off.to_le_bytes());
-            let hint = if use_lf {
-                lf_hint(&sub.name)
-            } else {
-                lh_hash(&sub.name)
-            };
+            let hint = if use_lf { lf_hint(&sub.name) } else { lh_hash(&sub.name) };
             list_body.extend_from_slice(&hint.to_le_bytes());
         }
         hb.alloc_cell(&list_body)
@@ -195,12 +188,7 @@ fn emit_nk_recursive(
         .map(|s| (s.name.len() * 2) as u32)
         .max()
         .unwrap_or(0);
-    let max_val_name_len = node
-        .values
-        .iter()
-        .map(|(n, _)| (n.len() * 2) as u32)
-        .max()
-        .unwrap_or(0);
+    let max_val_name_len = node.values.iter().map(|(n, _)| (n.len() * 2) as u32).max().unwrap_or(0);
     let max_val_data_len = node
         .values
         .iter()
@@ -271,11 +259,7 @@ fn build_hive(hive_filename: &str, root: &RegKeyNode, use_lf: bool) -> Vec<u8> {
         for sub in &root.subkeys {
             let sub_off = emit_nk_recursive(&mut hb, sub, root_off, sk_off, use_lf, false);
             list_body.extend_from_slice(&sub_off.to_le_bytes());
-            let hint = if use_lf {
-                lf_hint(&sub.name)
-            } else {
-                lh_hash(&sub.name)
-            };
+            let hint = if use_lf { lf_hint(&sub.name) } else { lh_hash(&sub.name) };
             list_body.extend_from_slice(&hint.to_le_bytes());
         }
         hb.alloc_cell(&list_body)
@@ -368,8 +352,7 @@ fn build_sample_pidl() -> Vec<u8> {
     pidl.push(0x1F);
     pidl.push(0x50);
     pidl.extend_from_slice(&[
-        0xE0, 0x4F, 0xD0, 0x20, 0xEA, 0x3A, 0x69, 0x10, 0xA2, 0xD8, 0x08, 0x00, 0x2B, 0x30, 0x30,
-        0x9D,
+        0xE0, 0x4F, 0xD0, 0x20, 0xEA, 0x3A, 0x69, 0x10, 0xA2, 0xD8, 0x08, 0x00, 0x2B, 0x30, 0x30, 0x9D,
     ]);
     let mut vol = vec![0u8; 25];
     vol[0..2].copy_from_slice(&25u16.to_le_bytes());
@@ -415,9 +398,7 @@ pub fn generate_hive_dir(hive_dir: &Path) -> Result<()> {
     let mut mru_ex = Vec::new();
     mru_ex.extend_from_slice(&0u32.to_le_bytes());
     mru_ex.extend_from_slice(&0xFFFF_FFFFu32.to_le_bytes());
-    os_txt
-        .values
-        .push(("MRUListEx".into(), RegValueData::Binary(mru_ex)));
+    os_txt.values.push(("MRUListEx".into(), RegValueData::Binary(mru_ex)));
     opensave.subkeys.push(os_txt);
     comdlg.subkeys.push(opensave);
 
@@ -447,10 +428,7 @@ pub fn generate_hive_dir(hive_dir: &Path) -> Result<()> {
     ms.subkeys.push(win);
     sw.subkeys.push(ms);
     ntuser.subkeys.push(sw);
-    write_file_deterministic(
-        &hive_dir.join("NTUSER.DAT"),
-        &build_hive("NTUSER.DAT", &ntuser, false),
-    )?;
+    write_file_deterministic(&hive_dir.join("NTUSER.DAT"), &build_hive("NTUSER.DAT", &ntuser, false))?;
 
     let mut usrclass = RegKeyNode::new("ROOT");
     let mut ls = RegKeyNode::new("Local Settings");
@@ -460,9 +438,7 @@ pub fn generate_hive_dir(hive_dir: &Path) -> Result<()> {
     let mut shell = RegKeyNode::new("Shell");
 
     let mut bagmru = RegKeyNode::new("BagMRU");
-    bagmru
-        .values
-        .push(("NodeSlot".into(), RegValueData::Dword(1)));
+    bagmru.values.push(("NodeSlot".into(), RegValueData::Dword(1)));
     let mut mru0 = Vec::new();
     mru0.extend_from_slice(&0u32.to_le_bytes());
     mru0.extend_from_slice(&0xFFFF_FFFFu32.to_le_bytes());
@@ -473,18 +449,12 @@ pub fn generate_hive_dir(hive_dir: &Path) -> Result<()> {
     vol_pidl[0..2].copy_from_slice(&25u16.to_le_bytes());
     vol_pidl[2] = 0x2F;
     vol_pidl[3..6].copy_from_slice(b"C:\\");
-    bagmru
-        .values
-        .push(("0".into(), RegValueData::Binary(vol_pidl)));
+    bagmru.values.push(("0".into(), RegValueData::Binary(vol_pidl)));
     let mut bag0 = RegKeyNode::new("0");
+    bag0.values.push(("NodeSlot".into(), RegValueData::Dword(2)));
+    bag0.values.push(("MRUListEx".into(), RegValueData::Binary(mru0)));
     bag0.values
-        .push(("NodeSlot".into(), RegValueData::Dword(2)));
-    bag0.values
-        .push(("MRUListEx".into(), RegValueData::Binary(mru0)));
-    bag0.values.push((
-        "0".into(),
-        RegValueData::Binary(shitemid_entry(0x31, "Cases")),
-    ));
+        .push(("0".into(), RegValueData::Binary(shitemid_entry(0x31, "Cases"))));
     bagmru.subkeys.push(bag0);
 
     let mut muicache = RegKeyNode::new("MuiCache");
@@ -522,17 +492,13 @@ pub fn generate_hive_dir(hive_dir: &Path) -> Result<()> {
             r"USBSTOR\DiskSanDisk_Ultra___________".into(),
         ]),
     ));
-    dev.values
-        .push(("Capabilities".into(), RegValueData::Dword(0x10)));
+    dev.values.push(("Capabilities".into(), RegValueData::Dword(0x10)));
     disk.subkeys.push(dev);
     usbstor.subkeys.push(disk);
     enum_k.subkeys.push(usbstor);
     cs001.subkeys.push(enum_k);
     sys_root.subkeys.push(cs001);
-    write_file_deterministic(
-        &hive_dir.join("SYSTEM"),
-        &build_hive("SYSTEM", &sys_root, true),
-    )?;
+    write_file_deterministic(&hive_dir.join("SYSTEM"), &build_hive("SYSTEM", &sys_root, true))?;
 
     let mut sw_root = RegKeyNode::new("ROOT");
     let mut sw_ms = RegKeyNode::new("Microsoft");
@@ -547,8 +513,7 @@ pub fn generate_hive_dir(hive_dir: &Path) -> Result<()> {
     prof.values.push((
         "Sid".into(),
         RegValueData::Binary(vec![
-            1, 5, 0, 0, 0, 0, 0, 5, 21, 0, 0, 0, 0xE9, 0x03, 0, 0, 0xD2, 0x07, 0, 0, 0xBB, 0x0B, 0,
-            0, 0xE9, 0x03, 0, 0,
+            1, 5, 0, 0, 0, 0, 0, 5, 21, 0, 0, 0, 0xE9, 0x03, 0, 0, 0xD2, 0x07, 0, 0, 0xBB, 0x0B, 0, 0, 0xE9, 0x03, 0, 0,
         ]),
     ));
     prof.values.push(("Flags".into(), RegValueData::Dword(0)));
@@ -565,21 +530,14 @@ pub fn generate_hive_dir(hive_dir: &Path) -> Result<()> {
     sw_nt.subkeys.push(sw_cv);
     sw_ms.subkeys.push(sw_nt);
     sw_root.subkeys.push(sw_ms);
-    write_file_deterministic(
-        &hive_dir.join("SOFTWARE"),
-        &build_hive("SOFTWARE", &sw_root, false),
-    )?;
+    write_file_deterministic(&hive_dir.join("SOFTWARE"), &build_hive("SOFTWARE", &sw_root, false))?;
 
     Ok(())
 }
 
 pub fn verify_hive_dir(hive_dir: &Path) -> Result<(usize, Vec<String>)> {
     let expected = [
-        (
-            "NTUSER.DAT",
-            "UserAssist",
-            "P:\\Gbbyf\\sberafvpf_fnzcyr.rkr",
-        ),
+        ("NTUSER.DAT", "UserAssist", "P:\\Gbbyf\\sberafvpf_fnzcyr.rkr"),
         ("UsrClass.dat", "BagMRU", "MuiCache"),
         ("SYSTEM", "USBSTOR", "SanDisk"),
         ("SOFTWARE", "ProfileList", "alice"),
@@ -587,22 +545,14 @@ pub fn verify_hive_dir(hive_dir: &Path) -> Result<(usize, Vec<String>)> {
     let mut details = Vec::new();
     for (fname, marker1, marker2) in &expected {
         let buf = std::fs::read(hive_dir.join(fname))?;
-        ensure!(
-            buf.len() >= 8192 && buf.len() % 4096 == 0,
-            "{}: bad size",
-            fname
-        );
+        ensure!(buf.len() >= 8192 && buf.len() % 4096 == 0, "{}: bad size", fname);
         ensure!(&buf[0..4] == b"regf", "{}: bad regf magic", fname);
         ensure!(
             read_u32_le(&buf, 4)? == read_u32_le(&buf, 8)?,
             "{}: seq mismatch",
             fname
         );
-        ensure!(
-            read_u32_le(&buf, 0x24)? == 0x20,
-            "{}: root_cell_offset != 0x20",
-            fname
-        );
+        ensure!(read_u32_le(&buf, 0x24)? == 0x20, "{}: root_cell_offset != 0x20", fname);
         ensure!(
             read_u32_le(&buf, 0x1FC)? == regf_checksum(&buf[0..0x1FC]),
             "{}: regf checksum mismatch",
@@ -643,11 +593,7 @@ pub fn verify_hive_dir(hive_dir: &Path) -> Result<(usize, Vec<String>)> {
             "{}: missing nk/vk/sk/list cell",
             fname
         );
-        ensure!(
-            &buf[0x1024..0x1026] == b"nk",
-            "{}: root cell is not nk",
-            fname
-        );
+        ensure!(&buf[0x1024..0x1026] == b"nk", "{}: root cell is not nk", fname);
         ensure!(
             read_u32_le(&buf, 0x1020 + 4 + 0x14)? >= 1,
             "{}: root has 0 subkeys",

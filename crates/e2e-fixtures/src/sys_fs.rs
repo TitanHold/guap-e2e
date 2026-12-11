@@ -1,6 +1,5 @@
 use crate::util::{
-    FIXED_FILETIME, FIXED_UNIX_SECS, crc32_ieee, read_u16_le, read_u32_le, utf16le_nul,
-    write_file_deterministic,
+    FIXED_FILETIME, FIXED_UNIX_SECS, crc32_ieee, read_u16_le, read_u32_le, utf16le_nul, write_file_deterministic,
 };
 use anyhow::{Result, ensure};
 use std::path::Path;
@@ -51,11 +50,7 @@ fn build_minimal_16x16_png() -> Vec<u8> {
 fn ver_node(key: &str, value: &[u8], w_type: u16, children: &[Vec<u8>]) -> Vec<u8> {
     let mut out = Vec::new();
     out.extend_from_slice(&0u16.to_le_bytes()); // wLength placeholder
-    let w_val_len = if w_type == 0 {
-        value.len()
-    } else {
-        value.len() / 2
-    };
+    let w_val_len = if w_type == 0 { value.len() } else { value.len() / 2 };
     out.extend_from_slice(&(w_val_len as u16).to_le_bytes());
     out.extend_from_slice(&w_type.to_le_bytes());
     out.extend_from_slice(&utf16le_nul(key));
@@ -198,35 +193,16 @@ pub fn build_sample_pe32_dll() -> Vec<u8> {
         ],
     );
     for i in 0..3 {
-        write_rsrc_dir(
-            &mut rsrc,
-            l2_offs[i],
-            &[(1, 0x8000_0000 | l3_offs[i] as u32)],
-        );
+        write_rsrc_dir(&mut rsrc, l2_offs[i], &[(1, 0x8000_0000 | l3_offs[i] as u32)]);
         write_rsrc_dir(&mut rsrc, l3_offs[i], &[(0x0409, de_offs[i] as u32)]);
     }
     let write_de = |buf: &mut [u8], off: usize, rva: u32, sz: usize| {
         buf[off..off + 4].copy_from_slice(&rva.to_le_bytes());
         buf[off + 4..off + 8].copy_from_slice(&(sz as u32).to_le_bytes());
     };
-    write_de(
-        &mut rsrc,
-        de_offs[0],
-        0x3000 + pay1_off as u32,
-        icon_png.len(),
-    );
-    write_de(
-        &mut rsrc,
-        de_offs[1],
-        0x3000 + pay2_off as u32,
-        grp_icon.len(),
-    );
-    write_de(
-        &mut rsrc,
-        de_offs[2],
-        0x3000 + pay3_off as u32,
-        ver_info.len(),
-    );
+    write_de(&mut rsrc, de_offs[0], 0x3000 + pay1_off as u32, icon_png.len());
+    write_de(&mut rsrc, de_offs[1], 0x3000 + pay2_off as u32, grp_icon.len());
+    write_de(&mut rsrc, de_offs[2], 0x3000 + pay3_off as u32, ver_info.len());
     rsrc[pay1_off..pay1_off + icon_png.len()].copy_from_slice(&icon_png);
     rsrc[pay2_off..pay2_off + grp_icon.len()].copy_from_slice(&grp_icon);
     rsrc[pay3_off..pay3_off + ver_info.len()].copy_from_slice(&ver_info);
@@ -263,16 +239,7 @@ pub fn build_sample_pe32_dll() -> Vec<u8> {
     hdr[0x108..0x10C].copy_from_slice(&0x3000u32.to_le_bytes());
     hdr[0x10C..0x110].copy_from_slice(&(rsrc_raw_len as u32).to_le_bytes());
 
-    push_section_hdr(
-        &mut hdr,
-        0x178,
-        b".text\0\0\0",
-        0x10,
-        0x1000,
-        0x200,
-        0x200,
-        0x6000_0020,
-    );
+    push_section_hdr(&mut hdr, 0x178, b".text\0\0\0", 0x10, 0x1000, 0x200, 0x200, 0x6000_0020);
     push_section_hdr(
         &mut hdr,
         0x1A0,
@@ -307,15 +274,13 @@ pub fn build_sample_pe32_dll() -> Vec<u8> {
 }
 
 pub fn build_sample_pe64_dotnet_exe() -> Vec<u8> {
-    let mut strings_heap = Vec::from(
-        &b"\0GuapDotNetFixture.exe\0GuapDotNetFixture\0GuapDotNetFixture.embedded.txt\0"[..],
-    );
+    let mut strings_heap =
+        Vec::from(&b"\0GuapDotNetFixture.exe\0GuapDotNetFixture\0GuapDotNetFixture.embedded.txt\0"[..]);
     while strings_heap.len() % 4 != 0 {
         strings_heap.push(0);
     }
     let guid_heap = [
-        0x11u8, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF,
-        0x01,
+        0x11u8, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF, 0x01,
     ];
     let blob_heap = [0u8; 4];
 
@@ -381,12 +346,7 @@ pub fn build_sample_pe64_dotnet_exe() -> Vec<u8> {
         dst.extend_from_slice(name);
     };
     push_shdr(&mut bsjb, off_tilde, tilde.len(), b"#~\0\0");
-    push_shdr(
-        &mut bsjb,
-        off_strings,
-        strings_heap.len(),
-        b"#Strings\0\0\0\0",
-    );
+    push_shdr(&mut bsjb, off_strings, strings_heap.len(), b"#Strings\0\0\0\0");
     push_shdr(&mut bsjb, off_guid, guid_heap.len(), b"#GUID\0\0\0");
     push_shdr(&mut bsjb, off_blob, blob_heap.len(), b"#Blob\0\0\0");
     bsjb.extend_from_slice(&tilde);
@@ -533,14 +493,7 @@ pub fn build_ata_smart() -> Vec<u8> {
 pub fn build_ata_smart_thresholds() -> Vec<u8> {
     let mut b = vec![0u8; 512];
     b[0..2].copy_from_slice(&0x0010u16.to_le_bytes());
-    let threshes: [(u8, u8); 6] = [
-        (0x01, 6),
-        (0x05, 10),
-        (0x09, 0),
-        (0x0C, 0),
-        (0xC2, 0),
-        (0xC5, 0),
-    ];
+    let threshes: [(u8, u8); 6] = [(0x01, 6), (0x05, 10), (0x09, 0), (0x0C, 0), (0xC2, 0), (0xC5, 0)];
     for (idx, &(id, th)) in threshes.iter().enumerate() {
         let off = 2 + idx * 12;
         b[off] = id;
@@ -554,10 +507,7 @@ pub fn build_ata_smart_thresholds() -> Vec<u8> {
 pub fn generate_sys_fs_dir(sys_fs_dir: &Path) -> Result<()> {
     std::fs::create_dir_all(sys_fs_dir)?;
 
-    write_file_deterministic(
-        &sys_fs_dir.join("sample_pe32.dll"),
-        &build_sample_pe32_dll(),
-    )?;
+    write_file_deterministic(&sys_fs_dir.join("sample_pe32.dll"), &build_sample_pe32_dll())?;
     write_file_deterministic(
         &sys_fs_dir.join("sample_pe64_dotnet.exe"),
         &build_sample_pe64_dotnet_exe(),
@@ -589,10 +539,7 @@ id,name,formula_test,bytes,status
 5,epsilon_sum,\"@SUM(1,2)\",128,ok
 7,new_row,added,4096,ok
 ";
-    write_file_deterministic(
-        &sys_fs_dir.join("sample_data_right.csv"),
-        csv_right.as_bytes(),
-    )?;
+    write_file_deterministic(&sys_fs_dir.join("sample_data_right.csv"), csv_right.as_bytes())?;
 
     let tsv = "\
 id\tname\tformula_test\tbytes\tstatus
@@ -643,18 +590,9 @@ pub fn verify_sys_fs_dir(sys_fs_dir: &Path) -> Result<(usize, Vec<String>)> {
     let pe32 = std::fs::read(sys_fs_dir.join("sample_pe32.dll"))?;
     ensure!(&pe32[0..2] == b"MZ", "pe32 bad MZ");
     let lfanew32 = read_u32_le(&pe32, 0x3C)? as usize;
-    ensure!(
-        &pe32[lfanew32..lfanew32 + 4] == b"PE\0\0",
-        "pe32 bad PE sig"
-    );
-    ensure!(
-        read_u16_le(&pe32, lfanew32 + 24)? == 0x010B,
-        "pe32 bad optional magic"
-    );
-    ensure!(
-        read_u32_le(&pe32, 0x400 + 0x18)? == 3,
-        "pe32 NumberOfNames != 3"
-    );
+    ensure!(&pe32[lfanew32..lfanew32 + 4] == b"PE\0\0", "pe32 bad PE sig");
+    ensure!(read_u16_le(&pe32, lfanew32 + 24)? == 0x010B, "pe32 bad optional magic");
+    ensure!(read_u32_le(&pe32, 0x400 + 0x18)? == 3, "pe32 NumberOfNames != 3");
     let pe32_str = String::from_utf8_lossy(&pe32);
     ensure!(
         pe32_str.contains("GuapComputeHash") && pe32_str.contains("KERNEL32.GetTickCount"),
@@ -670,22 +608,10 @@ pub fn verify_sys_fs_dir(sys_fs_dir: &Path) -> Result<(usize, Vec<String>)> {
     let pe64 = std::fs::read(sys_fs_dir.join("sample_pe64_dotnet.exe"))?;
     ensure!(&pe64[0..2] == b"MZ", "pe64 bad MZ");
     let lfanew64 = read_u32_le(&pe64, 0x3C)? as usize;
-    ensure!(
-        &pe64[lfanew64..lfanew64 + 4] == b"PE\0\0",
-        "pe64 bad PE sig"
-    );
-    ensure!(
-        read_u16_le(&pe64, lfanew64 + 24)? == 0x020B,
-        "pe64 bad optional magic"
-    );
-    ensure!(
-        read_u32_le(&pe64, 0x210)? == 72,
-        "pe64 IMAGE_COR20_HEADER cb != 72"
-    );
-    ensure!(
-        read_u32_le(&pe64, 0x260)? == 0x424A_5342,
-        "pe64 missing BSJB"
-    );
+    ensure!(&pe64[lfanew64..lfanew64 + 4] == b"PE\0\0", "pe64 bad PE sig");
+    ensure!(read_u16_le(&pe64, lfanew64 + 24)? == 0x020B, "pe64 bad optional magic");
+    ensure!(read_u32_le(&pe64, 0x210)? == 72, "pe64 IMAGE_COR20_HEADER cb != 72");
+    ensure!(read_u32_le(&pe64, 0x260)? == 0x424A_5342, "pe64 missing BSJB");
     let pe64_str = String::from_utf8_lossy(&pe64);
     ensure!(
         pe64_str.contains("GuapDotNetFixture.embedded.txt"),

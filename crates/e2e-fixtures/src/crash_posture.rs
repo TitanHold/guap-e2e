@@ -1,7 +1,4 @@
-use crate::util::{
-    FIXED_FILETIME, FIXED_UNIX_SECS, read_u32_le, utf16le_bytes, utf16le_nul,
-    write_file_deterministic,
-};
+use crate::util::{FIXED_FILETIME, FIXED_UNIX_SECS, read_u32_le, utf16le_bytes, utf16le_nul, write_file_deterministic};
 use anyhow::{Result, ensure};
 use std::path::Path;
 
@@ -205,11 +202,7 @@ pub fn verify_crash_dir(crash_dir: &Path) -> Result<(usize, Vec<String>)> {
     let dmp = std::fs::read(crash_dir.join("memory.dmp"))?;
     ensure!(read_u32_le(&dmp, 0)? == 0x504D_444D, "bad MDMP magic");
     let num_streams = read_u32_le(&dmp, 8)? as usize;
-    ensure!(
-        num_streams == 4,
-        "MDMP unexpected stream count {}",
-        num_streams
-    );
+    ensure!(num_streams == 4, "MDMP unexpected stream count {}", num_streams);
     let dir_rva = read_u32_le(&dmp, 12)? as usize;
     let mut found_types = Vec::new();
     for i in 0..num_streams {
@@ -217,11 +210,7 @@ pub fn verify_crash_dir(crash_dir: &Path) -> Result<(usize, Vec<String>)> {
         let stype = read_u32_le(&dmp, off)?;
         let dsz = read_u32_le(&dmp, off + 4)? as usize;
         let drva = read_u32_le(&dmp, off + 8)? as usize;
-        ensure!(
-            drva + dsz <= dmp.len(),
-            "MDMP stream {} out of bounds",
-            stype
-        );
+        ensure!(drva + dsz <= dmp.len(), "MDMP stream {} out of bounds", stype);
         found_types.push(stype);
     }
     ensure!(
@@ -256,8 +245,7 @@ pub fn verify_crash_dir(crash_dir: &Path) -> Result<(usize, Vec<String>)> {
     );
     details.push("crash/CBS.log: verified".into());
 
-    let wmi: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(crash_dir.join("wmi_posture.json"))?)?;
+    let wmi: serde_json::Value = serde_json::from_slice(&std::fs::read(crash_dir.join("wmi_posture.json"))?)?;
     ensure!(
         wmi["defender_status"]["AntivirusEnabled"] == true,
         "wmi_posture.json invalid"

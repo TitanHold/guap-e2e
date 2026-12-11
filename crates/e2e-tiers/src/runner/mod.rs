@@ -24,23 +24,19 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::catalog::{
-    catalog_checks, feature_groups, find_feature_group, is_legacy_no_annotations_tool,
-    validate_catalog_invariants,
+    catalog_checks, feature_groups, find_feature_group, is_legacy_no_annotations_tool, validate_catalog_invariants,
 };
 use crate::export_verify::{
-    build_sample_custody_manifest, is_formula_dangerous, neutralize_spreadsheet_cell,
-    parse_rfc4180_csv, verify_csv_formula_neutralization,
-    verify_csv_formula_neutralization_min_rows, verify_custody_manifest,
+    build_sample_custody_manifest, is_formula_dangerous, neutralize_spreadsheet_cell, parse_rfc4180_csv,
+    verify_csv_formula_neutralization, verify_csv_formula_neutralization_min_rows, verify_custody_manifest,
 };
 use crate::mcp_client::{
     INVALID_PARAMS_CODE, METHOD_NOT_FOUND_CODE, McpSession, PARSE_ERROR_CODE, POLICY_DENIED_CODE,
-    assert_guap_rollback_capability, assert_jsonrpc_error_code, assert_policy_denied,
-    assert_tool_call_ok,
+    assert_guap_rollback_capability, assert_jsonrpc_error_code, assert_policy_denied, assert_tool_call_ok,
 };
 use crate::model::{
-    CatalogCheckDef, CheckKind, CheckResult, CliExportStyle, CliInputStyle, CliLiveStyle,
-    FeatureGroupDef, ItemSpec, McpArgsKind, MutatingActionSpec, MutatingArgsKind, TargetWorkspace,
-    Tier, TierReport, TierRunConfig,
+    CatalogCheckDef, CheckKind, CheckResult, CliExportStyle, CliInputStyle, CliLiveStyle, FeatureGroupDef, ItemSpec,
+    McpArgsKind, MutatingActionSpec, MutatingArgsKind, TargetWorkspace, Tier, TierReport, TierRunConfig,
 };
 use crate::workspace::{CLI_TIMEOUT, WorkspaceSession, run_command_with_timeout, truncate_preview};
 
@@ -115,10 +111,7 @@ pub(crate) fn matches_target(chk: &CatalogCheckDef, target: TargetWorkspace) -> 
     chk.primary_workspace == target
 }
 
-pub(crate) fn check_required_workspaces(
-    chk: &CatalogCheckDef,
-    session: &WorkspaceSession,
-) -> Option<CheckOutcome> {
+pub(crate) fn check_required_workspaces(chk: &CatalogCheckDef, session: &WorkspaceSession) -> Option<CheckOutcome> {
     for &ws in chk.required_workspaces {
         if !session.is_workspace_present(ws) {
             return Some(CheckOutcome::Skip(format!(
@@ -191,9 +184,7 @@ pub(crate) fn execute_check(
         CheckKind::EcosystemHelpCheck => run_ecosystem_help_check(chk, session),
         CheckKind::EcosystemMcpToolsCheck => run_ecosystem_mcp_tools_check(chk, session),
         CheckKind::EcosystemMcpReadOnlyCheck => run_ecosystem_mcp_readonly_check(chk, cfg, session),
-        CheckKind::EcosystemOfflineFunctionalCheck => {
-            run_ecosystem_offline_functional_check(chk, cfg, session)
-        }
+        CheckKind::EcosystemOfflineFunctionalCheck => run_ecosystem_offline_functional_check(chk, cfg, session),
         CheckKind::EcosystemBoundary(tag) => run_ecosystem_boundary(chk, tag, cfg, session),
 
         CheckKind::DomainCargoCheckTest => run_domain_cargo_check_test(chk, cfg, session),
@@ -214,8 +205,7 @@ pub(crate) fn execute_check(
 }
 
 pub(crate) fn fg_for_check(chk: &CatalogCheckDef) -> anyhow::Result<&'static FeatureGroupDef> {
-    find_feature_group(chk.feature_group_id)
-        .with_context(|| format!("missing feature group {}", chk.feature_group_id))
+    find_feature_group(chk.feature_group_id).with_context(|| format!("missing feature group {}", chk.feature_group_id))
 }
 
 pub(crate) fn strip_rust_comments(src: &str) -> String {
@@ -369,10 +359,7 @@ pub(crate) fn parse_cargo_test_passed_count(stdout: &str) -> anyhow::Result<usiz
     for line in stdout.lines() {
         if let Some(rest) = line.strip_prefix("test result: ") {
             saw_summary = true;
-            ensure!(
-                rest.starts_with("ok."),
-                "cargo test summary did not report ok: {line}"
-            );
+            ensure!(rest.starts_with("ok."), "cargo test summary did not report ok: {line}");
             // Format: "ok. N passed; M failed; ..."
             let after_ok = rest.trim_start_matches("ok.").trim();
             let passed_num = after_ok
@@ -383,10 +370,7 @@ pub(crate) fn parse_cargo_test_passed_count(stdout: &str) -> anyhow::Result<usiz
             total_passed += passed_num;
         }
     }
-    ensure!(
-        saw_summary,
-        "cargo test output missing 'test result:' summary"
-    );
+    ensure!(saw_summary, "cargo test output missing 'test result:' summary");
     Ok(total_passed)
 }
 
@@ -421,8 +405,7 @@ pub(crate) fn run_guap_kit_cargo_baseline(
     session: &mut WorkspaceSession,
 ) -> anyhow::Result<CheckOutcome> {
     let gk_dir = session.workspace_dir(TargetWorkspace::GuapKit);
-    let root_toml = std::fs::read_to_string(gk_dir.join("Cargo.toml"))
-        .context("missing guap-kit/Cargo.toml")?;
+    let root_toml = std::fs::read_to_string(gk_dir.join("Cargo.toml")).context("missing guap-kit/Cargo.toml")?;
     ensure!(
         root_toml.contains("resolver = \"2\""),
         "guap-kit/Cargo.toml missing resolver = \"2\""
@@ -436,12 +419,9 @@ pub(crate) fn run_guap_kit_cargo_baseline(
         "guap-kit/Cargo.toml missing license = \"Apache-2.0\""
     );
     let fg = fg_for_check(chk)?;
-    let crate_toml_path = gk_dir
-        .join("crates")
-        .join(fg.domain_crate)
-        .join("Cargo.toml");
-    let crate_toml = std::fs::read_to_string(&crate_toml_path)
-        .with_context(|| format!("missing {}", crate_toml_path.display()))?;
+    let crate_toml_path = gk_dir.join("crates").join(fg.domain_crate).join("Cargo.toml");
+    let crate_toml =
+        std::fs::read_to_string(&crate_toml_path).with_context(|| format!("missing {}", crate_toml_path.display()))?;
     ensure!(
         crate_toml.contains(&format!("name = \"{}\"", fg.domain_crate)),
         "{} missing package name = \"{}\"",
@@ -456,8 +436,7 @@ pub(crate) fn run_guap_kit_cargo_baseline(
     }
 
     if !cfg.skip_cargo_build {
-        let out =
-            session.run_cargo_cached(&gk_dir, &["check", "--offline", "-p", fg.domain_crate])?;
+        let out = session.run_cargo_cached(&gk_dir, &["check", "--offline", "-p", fg.domain_crate])?;
         ensure!(
             out.success(),
             "cargo check --offline -p {} failed: {}",
@@ -467,13 +446,7 @@ pub(crate) fn run_guap_kit_cargo_baseline(
         if fg.domain_crate == "guap-gui-win32" {
             let headless = session.run_cargo_cached(
                 &gk_dir,
-                &[
-                    "check",
-                    "--offline",
-                    "-p",
-                    "guap-gui-win32",
-                    "--no-default-features",
-                ],
+                &["check", "--offline", "-p", "guap-gui-win32", "--no-default-features"],
             )?;
             ensure!(
                 headless.success(),
@@ -534,9 +507,7 @@ pub(crate) fn read_crate_sources(crate_dir: &Path) -> anyhow::Result<String> {
     ensure!(src_dir.is_dir(), "missing src dir {}", src_dir.display());
     for entry in walkdir::WalkDir::new(&src_dir) {
         let entry = entry?;
-        if entry.file_type().is_file()
-            && entry.path().extension().and_then(|e| e.to_str()) == Some("rs")
-        {
+        if entry.file_type().is_file() && entry.path().extension().and_then(|e| e.to_str()) == Some("rs") {
             combined.push_str(&std::fs::read_to_string(entry.path())?);
             combined.push('\n');
         }
@@ -572,10 +543,7 @@ pub(crate) fn run_guap_kit_contract_scan(
             "pub fn neutralize_spreadsheet_cell",
             "pub fn compute_merkle_root_sha256",
         ],
-        "guap-gui-win32" => &[
-            "pub struct Win32TableHostConfig",
-            "pub struct Win32GridState",
-        ],
+        "guap-gui-win32" => &["pub struct Win32TableHostConfig", "pub struct Win32GridState"],
         "guap-gui-iced" => &["pub struct IcedDataGrid", "pub enum DataGridMessage"],
         "guap-mcp" => &[
             "\"2024-11-05\"",
@@ -602,10 +570,7 @@ pub(crate) fn run_guap_kit_contract_scan(
     }
 
     if !cfg.skip_cargo_build {
-        let out = session.run_cargo_cached(
-            &gk_dir,
-            &["check", "--offline", "-p", fg.domain_crate, "--all-targets"],
-        )?;
+        let out = session.run_cargo_cached(&gk_dir, &["check", "--offline", "-p", fg.domain_crate, "--all-targets"])?;
         ensure!(
             out.success(),
             "cargo check --all-targets failed for {}: {}",
@@ -796,14 +761,7 @@ pub(crate) fn run_guap_kit_functional_b(
         "guap-gui-iced" => {
             let n = run_guap_kit_cargo_test_checked(
                 session,
-                &[
-                    "test",
-                    "--offline",
-                    "-p",
-                    "guap-gui-iced",
-                    "--test",
-                    "grid_headless",
-                ],
+                &["test", "--offline", "-p", "guap-gui-iced", "--test", "grid_headless"],
                 1,
             )?;
             Ok(CheckOutcome::Pass(format!(
@@ -893,17 +851,9 @@ pub(crate) fn run_guap_kit_boundary(
             ],
             1,
         ),
-        ("guap-table", "rpc_policy_boundary") => (
-            &[
-                "test",
-                "--offline",
-                "-p",
-                "guap-table",
-                "--test",
-                "synthetic_10k",
-            ],
-            8,
-        ),
+        ("guap-table", "rpc_policy_boundary") => {
+            (&["test", "--offline", "-p", "guap-table", "--test", "synthetic_10k"], 8)
+        }
 
         ("guap-export", "empty_schema") => (
             &[
@@ -954,14 +904,7 @@ pub(crate) fn run_guap_kit_boundary(
             1,
         ),
         ("guap-export", "rpc_policy_boundary") => (
-            &[
-                "test",
-                "--offline",
-                "-p",
-                "guap-export",
-                "--test",
-                "export_and_merkle",
-            ],
+            &["test", "--offline", "-p", "guap-export", "--test", "export_and_merkle"],
             6,
         ),
 
@@ -991,14 +934,7 @@ pub(crate) fn run_guap_kit_boundary(
             )?;
             let n2 = run_guap_kit_cargo_test_checked(
                 session,
-                &[
-                    "test",
-                    "--offline",
-                    "-p",
-                    "guap-gui-iced",
-                    "--test",
-                    "grid_headless",
-                ],
+                &["test", "--offline", "-p", "guap-gui-iced", "--test", "grid_headless"],
                 1,
             )?;
             return Ok(CheckOutcome::Pass(format!(
@@ -1006,28 +942,14 @@ pub(crate) fn run_guap_kit_boundary(
             )));
         }
         ("guap-gui-iced", _) => (
-            &[
-                "test",
-                "--offline",
-                "-p",
-                "guap-gui-iced",
-                "--test",
-                "grid_headless",
-            ],
+            &["test", "--offline", "-p", "guap-gui-iced", "--test", "grid_headless"],
             1,
         ),
 
         ("guap-mcp", "empty_schema") => {
             let n1 = run_guap_kit_cargo_test_checked(
                 session,
-                &[
-                    "test",
-                    "--offline",
-                    "-p",
-                    "guap-mcp",
-                    "--lib",
-                    "schema::tests",
-                ],
+                &["test", "--offline", "-p", "guap-mcp", "--lib", "schema::tests"],
                 4,
             )?;
             let n2 = run_guap_kit_cargo_test_checked(
@@ -1050,14 +972,7 @@ pub(crate) fn run_guap_kit_boundary(
         ("guap-mcp", "invalid_query") => {
             let n1 = run_guap_kit_cargo_test_checked(
                 session,
-                &[
-                    "test",
-                    "--offline",
-                    "-p",
-                    "guap-mcp",
-                    "--lib",
-                    "schema::tests",
-                ],
+                &["test", "--offline", "-p", "guap-mcp", "--lib", "schema::tests"],
                 4,
             )?;
             let n2 = run_guap_kit_cargo_test_checked(
@@ -1140,9 +1055,7 @@ pub(crate) fn run_guap_kit_boundary(
         fg.domain_crate
     )))
 }
-pub(crate) fn run_e2e_export_verifier_self_check(
-    cfg: &TierRunConfig,
-) -> anyhow::Result<CheckOutcome> {
+pub(crate) fn run_e2e_export_verifier_self_check(cfg: &TierRunConfig) -> anyhow::Result<CheckOutcome> {
     let raw = std::fs::read(cfg.fixtures.sys_fs_dir.join("sample_data.csv"))?;
     let rows = parse_rfc4180_csv(&raw)?;
     let mut csv_out = String::new();
@@ -1163,13 +1076,7 @@ pub(crate) fn run_e2e_export_verifier_self_check(
     }
     let verified_rows = verify_csv_formula_neutralization(
         csv_out.as_bytes(),
-        &[
-            "=cmd|'/C calc'!A0",
-            "+1234+5678",
-            "-5678",
-            "@SUM(1,2)",
-            "\tleading_tab",
-        ],
+        &["=cmd|'/C calc'!A0", "+1234+5678", "-5678", "@SUM(1,2)", "\tleading_tab"],
     )?;
     let p1 = cfg.fixtures.sys_fs_dir.join("sample_data.csv");
     let manifest = build_sample_custody_manifest("guap-e2e", "0.1.0", &[&p1])?;
@@ -1226,7 +1133,8 @@ impl ActionCommand for SelfCheckMutAction {
 pub(crate) fn run_e2e_mcp_protocol_self_check() -> anyhow::Result<CheckOutcome> {
     let denied = json!({"jsonrpc":"2.0","id":1,"error":{"code":-32003,"message":"SAFETY REFUSAL"}});
     assert_policy_denied(&denied, "test_tool", true)?;
-    let ok = json!({"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"rows\":[]}"}],"isError":false}});
+    let ok =
+        json!({"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"rows\":[]}"}],"isError":false}});
     let txt = assert_tool_call_ok(&ok, "test_tool")?;
     ensure!(txt.contains("rows"));
 
@@ -1278,11 +1186,7 @@ pub(crate) fn run_e2e_mcp_protocol_self_check() -> anyhow::Result<CheckOutcome> 
             "params": { "name": "e2e_self_check_mut", "arguments": { "__bogus": 1, "dry_run": "bad" } }
         }))
         .context("missing ReadOnlyOnly dispatch response")?;
-    assert_jsonrpc_error_code(
-        &ro_prec,
-        POLICY_DENIED_CODE,
-        "self-check -32003 precedence over -32602",
-    )?;
+    assert_jsonrpc_error_code(&ro_prec, POLICY_DENIED_CODE, "self-check -32003 precedence over -32602")?;
 
     let ro_rb = reg
         .handle_jsonrpc_request(&json!({
@@ -1292,11 +1196,7 @@ pub(crate) fn run_e2e_mcp_protocol_self_check() -> anyhow::Result<CheckOutcome> 
             "params": { "snapshot": "malformed" }
         }))
         .context("missing ReadOnlyOnly guap/rollback response")?;
-    assert_jsonrpc_error_code(
-        &ro_rb,
-        POLICY_DENIED_CODE,
-        "self-check guap/rollback -32003",
-    )?;
+    assert_jsonrpc_error_code(&ro_rb, POLICY_DENIED_CODE, "self-check guap/rollback -32003")?;
 
     reg.set_policy(PolicyMode::DryRunOnly);
     let dry_bad = reg
@@ -1329,8 +1229,7 @@ pub(crate) fn run_e2e_mcp_protocol_self_check() -> anyhow::Result<CheckOutcome> 
     );
 
     Ok(CheckOutcome::Pass(
-        "MCP JSON-RPC 2024-11-05, schema validator, -32003 precedence, and guap/rollback verified"
-            .to_string(),
+        "MCP JSON-RPC 2024-11-05, schema validator, -32003 precedence, and guap/rollback verified".to_string(),
     ))
 }
 
@@ -1340,19 +1239,13 @@ pub(crate) fn run_e2e_harness_workspace_check(cfg: &TierRunConfig) -> anyhow::Re
         "missing fixture_manifest.json under {}",
         cfg.fixtures.root.display()
     );
-    ensure!(
-        feature_groups().len() == 34,
-        "expected 34 feature groups in catalog"
-    );
+    ensure!(feature_groups().len() == 34, "expected 34 feature groups in catalog");
     Ok(CheckOutcome::Pass(
         "e2e_harness workspace & fixture_manifest.json verified".to_string(),
     ))
 }
 
-pub(crate) fn run_e2e_negative_self_check(
-    tag: &str,
-    cfg: &TierRunConfig,
-) -> anyhow::Result<CheckOutcome> {
+pub(crate) fn run_e2e_negative_self_check(tag: &str, cfg: &TierRunConfig) -> anyhow::Result<CheckOutcome> {
     let p1 = cfg.fixtures.sys_fs_dir.join("sample_data.csv");
     let p2 = cfg.fixtures.sys_fs_dir.join("sample_data_right.csv");
     match tag {
@@ -1365,9 +1258,7 @@ pub(crate) fn run_e2e_negative_self_check(
                 verify_custody_manifest(&tampered, false).is_err(),
                 "tampered leaf sha256 unexpectedly passed"
             );
-            Ok(CheckOutcome::Pass(
-                "tampered Merkle leaf SHA-256 rejected".into(),
-            ))
+            Ok(CheckOutcome::Pass("tampered Merkle leaf SHA-256 rejected".into()))
         }
         "tampered_merkle_root512" => {
             let bytes = build_sample_custody_manifest("guap-e2e", "0.1.0", &[&p1, &p2])?;
@@ -1378,9 +1269,7 @@ pub(crate) fn run_e2e_negative_self_check(
                 verify_custody_manifest(&tampered, false).is_err(),
                 "tampered merkle_root_sha512 unexpectedly passed"
             );
-            Ok(CheckOutcome::Pass(
-                "tampered Merkle root SHA-512 rejected".into(),
-            ))
+            Ok(CheckOutcome::Pass("tampered Merkle root SHA-512 rejected".into()))
         }
         "unneutralized_csv" => {
             let raw = std::fs::read(cfg.fixtures.sys_fs_dir.join("sample_data.csv"))?;
@@ -1388,15 +1277,11 @@ pub(crate) fn run_e2e_negative_self_check(
                 verify_csv_formula_neutralization(&raw, &[]).is_err(),
                 "unneutralized sample_data.csv unexpectedly passed"
             );
-            Ok(CheckOutcome::Pass(
-                "unneutralized =cmd| CSV injection rejected".into(),
-            ))
+            Ok(CheckOutcome::Pass("unneutralized =cmd| CSV injection rejected".into()))
         }
         "leading_space_formula" => {
             let evil = b"col\r\n   =HYPERLINK(\"http://bad\",\"click\")\r\n";
-            ensure!(is_formula_dangerous(
-                "   =HYPERLINK(\"http://bad\",\"click\")"
-            ));
+            ensure!(is_formula_dangerous("   =HYPERLINK(\"http://bad\",\"click\")"));
             ensure!(
                 verify_csv_formula_neutralization(evil, &[]).is_err(),
                 "leading whitespace formula unexpectedly passed"
@@ -1450,10 +1335,7 @@ pub struct RealAfterChar;
             .is_ok()
         );
         assert!(check_no_r4_secret_leak("psk", "GuapTestWpa2Key!2026").is_err());
-        assert!(
-            check_no_r4_secret_leak("km_tag", "<keyMaterial>SecretWifiPass99</keyMaterial>")
-                .is_err()
-        );
+        assert!(check_no_r4_secret_leak("km_tag", "<keyMaterial>SecretWifiPass99</keyMaterial>").is_err());
         assert!(check_no_r4_secret_leak("km_lower", "<KeyMaterial>abc</KeyMaterial>").is_err());
         assert!(check_no_r4_secret_leak("km_field", r#""keyMaterial": "abc""#).is_err());
         assert!(check_no_r4_secret_leak("flag", "WLAN_PROFILE_GET_PLAINTEXT_KEY").is_err());
@@ -1465,14 +1347,8 @@ pub struct RealAfterChar;
 pub/* outer /* inner */ */enum CellValue {}
 ";
         let stripped = strip_rust_comments(src);
-        assert!(
-            stripped.contains("pub struct ColumnDef;"),
-            "got: {stripped}"
-        );
-        assert!(
-            stripped.contains("pub enum CellValue {}"),
-            "got: {stripped}"
-        );
+        assert!(stripped.contains("pub struct ColumnDef;"), "got: {stripped}");
+        assert!(stripped.contains("pub enum CellValue {}"), "got: {stripped}");
     }
 
     #[test]
@@ -1628,8 +1504,7 @@ pub/* outer /* inner */ */enum CellValue {}
         });
         let args_robo = build_invalid_mutating_args_for_schema(&real_robocopy_run);
         assert!(
-            guap_mcp::validate_against_schema(&real_robocopy_run["inputSchema"], &args_robo)
-                .is_err(),
+            guap_mcp::validate_against_schema(&real_robocopy_run["inputSchema"], &args_robo).is_err(),
             "real robocopy2rust_run schema must reject generated invalid args, got {args_robo}"
         );
     }

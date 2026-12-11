@@ -1,6 +1,4 @@
-use crate::util::{
-    FIXED_UNIX_SECS, read_u16_be, read_u16_le, read_u32_le, write_file_deterministic,
-};
+use crate::util::{FIXED_UNIX_SECS, read_u16_be, read_u16_le, read_u32_le, write_file_deterministic};
 use anyhow::{Result, ensure};
 use std::path::Path;
 
@@ -193,26 +191,16 @@ pub fn build_ethernet_pcap() -> Vec<u8> {
     let mut pkts = Vec::new();
 
     // 1. ARP Request
-    pkts.push((
-        t0,
-        0,
-        eth_arp(mac_cli, mac_bcast, 1, mac_cli, ip_cli, [0; 6], ip_gw),
-    ));
+    pkts.push((t0, 0, eth_arp(mac_cli, mac_bcast, 1, mac_cli, ip_cli, [0; 6], ip_gw)));
     // 2. ARP Reply
-    pkts.push((
-        t0,
-        1000,
-        eth_arp(mac_gw, mac_cli, 2, mac_gw, ip_gw, mac_cli, ip_cli),
-    ));
+    pkts.push((t0, 1000, eth_arp(mac_gw, mac_cli, 2, mac_gw, ip_gw, mac_cli, ip_cli)));
 
     // 3..6 DHCP Discover, Offer, Request, Ack
     let d_disc = bootp_dhcp(
         1,
         [0; 4],
         mac_cli,
-        &[
-            53, 1, 1, 12, 9, b'g', b'u', b'a', b'p', b'-', b'h', b'o', b's', b't',
-        ],
+        &[53, 1, 1, 12, 9, b'g', b'u', b'a', b'p', b'-', b'h', b'o', b's', b't'],
     );
     pkts.push((
         t0 + 1,
@@ -225,8 +213,8 @@ pub fn build_ethernet_pcap() -> Vec<u8> {
         ip_cli,
         mac_cli,
         &[
-            53, 1, 2, 1, 4, 255, 255, 255, 0, 3, 4, 192, 168, 10, 1, 6, 4, 192, 168, 10, 1, 51, 4,
-            0, 1, 0x51, 0x80, 54, 4, 192, 168, 10, 1,
+            53, 1, 2, 1, 4, 255, 255, 255, 0, 3, 4, 192, 168, 10, 1, 6, 4, 192, 168, 10, 1, 51, 4, 0, 1, 0x51, 0x80,
+            54, 4, 192, 168, 10, 1,
         ],
     );
     pkts.push((
@@ -240,8 +228,8 @@ pub fn build_ethernet_pcap() -> Vec<u8> {
         [0; 4],
         mac_cli,
         &[
-            53, 1, 3, 50, 4, 192, 168, 10, 50, 54, 4, 192, 168, 10, 1, 12, 9, b'g', b'u', b'a',
-            b'p', b'-', b'h', b'o', b's', b't',
+            53, 1, 3, 50, 4, 192, 168, 10, 50, 54, 4, 192, 168, 10, 1, 12, 9, b'g', b'u', b'a', b'p', b'-', b'h', b'o',
+            b's', b't',
         ],
     );
     pkts.push((
@@ -255,8 +243,8 @@ pub fn build_ethernet_pcap() -> Vec<u8> {
         ip_cli,
         mac_cli,
         &[
-            53, 1, 5, 51, 4, 0, 1, 0x51, 0x80, 1, 4, 255, 255, 255, 0, 3, 4, 192, 168, 10, 1, 6, 4,
-            192, 168, 10, 1, 54, 4, 192, 168, 10, 1,
+            53, 1, 5, 51, 4, 0, 1, 0x51, 0x80, 1, 4, 255, 255, 255, 0, 3, 4, 192, 168, 10, 1, 6, 4, 192, 168, 10, 1,
+            54, 4, 192, 168, 10, 1,
         ],
     );
     pkts.push((
@@ -318,52 +306,19 @@ pub fn build_ethernet_pcap() -> Vec<u8> {
     pkts.push((
         t0 + 3,
         0,
-        eth_ipv4_udp(
-            mac_cli,
-            mac_mdns,
-            ip_cli,
-            [224, 0, 0, 251],
-            5353,
-            5353,
-            &mdns,
-            7,
-        ),
+        eth_ipv4_udp(mac_cli, mac_mdns, ip_cli, [224, 0, 0, 251], 5353, 5353, &mdns, 7),
     ));
 
     // 10. TCP SYN + 11. TCP SYN-ACK (15ms delta)
     pkts.push((
         t0 + 4,
         0,
-        eth_ipv4_tcp(
-            mac_cli,
-            mac_gw,
-            ip_cli,
-            ip_web,
-            55000,
-            80,
-            1000,
-            0,
-            0x02,
-            &[],
-            8,
-        ),
+        eth_ipv4_tcp(mac_cli, mac_gw, ip_cli, ip_web, 55000, 80, 1000, 0, 0x02, &[], 8),
     ));
     pkts.push((
         t0 + 4,
         15_000,
-        eth_ipv4_tcp(
-            mac_gw,
-            mac_cli,
-            ip_web,
-            ip_cli,
-            80,
-            55000,
-            2000,
-            1001,
-            0x12,
-            &[],
-            9,
-        ),
+        eth_ipv4_tcp(mac_gw, mac_cli, ip_web, ip_cli, 80, 55000, 2000, 1001, 0x12, &[], 9),
     ));
 
     // 12. HTTP/1.1 Request (NO credentials)
@@ -419,8 +374,8 @@ pub fn build_wifi_80211_pcap() -> Vec<u8> {
     beacon.extend_from_slice(&[0x01, 0x08, 0x82, 0x84, 0x8B, 0x96, 0x0C, 0x12, 0x18, 0x24]);
     beacon.extend_from_slice(&[0x03, 0x01, 0x06]);
     beacon.extend_from_slice(&[
-        0x30, 0x14, 0x01, 0x00, 0x00, 0x0F, 0xAC, 0x04, 0x01, 0x00, 0x00, 0x0F, 0xAC, 0x04, 0x01,
-        0x00, 0x00, 0x0F, 0xAC, 0x02, 0x0C, 0x00,
+        0x30, 0x14, 0x01, 0x00, 0x00, 0x0F, 0xAC, 0x04, 0x01, 0x00, 0x00, 0x0F, 0xAC, 0x04, 0x01, 0x00, 0x00, 0x0F,
+        0xAC, 0x02, 0x0C, 0x00,
     ]);
     write_pcap(105, &[(FIXED_UNIX_SECS as u32, 0, beacon)])
 }
@@ -428,14 +383,8 @@ pub fn build_wifi_80211_pcap() -> Vec<u8> {
 pub fn generate_net_dir(net_dir: &Path) -> Result<()> {
     std::fs::create_dir_all(net_dir)?;
 
-    write_file_deterministic(
-        &net_dir.join("capture_ethernet.pcap"),
-        &build_ethernet_pcap(),
-    )?;
-    write_file_deterministic(
-        &net_dir.join("capture_wifi_80211.pcap"),
-        &build_wifi_80211_pcap(),
-    )?;
+    write_file_deterministic(&net_dir.join("capture_ethernet.pcap"), &build_ethernet_pcap())?;
+    write_file_deterministic(&net_dir.join("capture_wifi_80211.pcap"), &build_wifi_80211_pcap())?;
 
     let mock = serde_json::json!({
         "schema_version": 1,
@@ -486,10 +435,7 @@ pub fn verify_net_dir(net_dir: &Path) -> Result<(usize, Vec<String>)> {
         read_u16_le(&eth_pcap, 4)? == 2 && read_u16_le(&eth_pcap, 6)? == 4,
         "bad PCAP version"
     );
-    ensure!(
-        read_u32_le(&eth_pcap, 20)? == 1,
-        "expected LINKTYPE_ETHERNET=1"
-    );
+    ensure!(read_u32_le(&eth_pcap, 20)? == 1, "expected LINKTYPE_ETHERNET=1");
 
     let mut off = 24usize;
     let mut pkt_count = 0usize;
@@ -497,31 +443,19 @@ pub fn verify_net_dir(net_dir: &Path) -> Result<(usize, Vec<String>)> {
         ensure!(off + 16 <= eth_pcap.len(), "truncated PCAP packet header");
         let incl_len = read_u32_le(&eth_pcap, off + 8)? as usize;
         off += 16;
-        ensure!(
-            off + incl_len <= eth_pcap.len(),
-            "truncated PCAP packet body"
-        );
+        ensure!(off + incl_len <= eth_pcap.len(), "truncated PCAP packet body");
         let frame = &eth_pcap[off..off + incl_len];
         let ethertype = read_u16_be(frame, 12)?;
         if ethertype == 0x0800 {
             let ip = &frame[14..34];
-            ensure!(
-                rfc1071_sum(ip, 0) == 0,
-                "IPv4 checksum failed on packet {}",
-                pkt_count
-            );
+            ensure!(rfc1071_sum(ip, 0) == 0, "IPv4 checksum failed on packet {}", pkt_count);
             let proto = ip[9];
             let src_ip: [u8; 4] = ip[12..16].try_into()?;
             let dst_ip: [u8; 4] = ip[16..20].try_into()?;
             let l4 = &frame[34..];
             if proto == 17 || proto == 6 {
                 let sum = rfc1071_sum(l4, pseudo_init(src_ip, dst_ip, proto, l4.len() as u16));
-                ensure!(
-                    sum == 0,
-                    "L4 checksum failed on packet {} proto {}",
-                    pkt_count,
-                    proto
-                );
+                ensure!(sum == 0, "L4 checksum failed on packet {} proto {}", pkt_count, proto);
             }
         }
         off += incl_len;
@@ -544,8 +478,7 @@ pub fn verify_net_dir(net_dir: &Path) -> Result<(usize, Vec<String>)> {
     details.push("net/capture_wifi_80211.pcap: LINKTYPE_IEEE802_11 beacon verified".into());
 
     // 3. wlan_ble_mock.json
-    let mock: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(net_dir.join("wlan_ble_mock.json"))?)?;
+    let mock: serde_json::Value = serde_json::from_slice(&std::fs::read(net_dir.join("wlan_ble_mock.json"))?)?;
     ensure!(
         mock["wlan_interfaces"][0]["ssid"] == "GUAP-Lab-5G",
         "bad wlan_ble_mock.json"

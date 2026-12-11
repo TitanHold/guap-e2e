@@ -1,10 +1,6 @@
 use super::*;
 
-pub(crate) fn lc_to_byte_in_str(
-    content: &str,
-    line_starts: &[usize],
-    lc: proc_macro2::LineColumn,
-) -> usize {
+pub(crate) fn lc_to_byte_in_str(content: &str, line_starts: &[usize], lc: proc_macro2::LineColumn) -> usize {
     if lc.line == 0 || line_starts.is_empty() {
         return 0;
     }
@@ -27,12 +23,7 @@ pub(crate) fn attrs_indicate_test(attrs: &[Attribute]) -> bool {
         if attr.path().is_ident("test") {
             return true;
         }
-        if attr
-            .path()
-            .segments
-            .last()
-            .is_some_and(|s| s.ident == "test")
-        {
+        if attr.path().segments.last().is_some_and(|s| s.ident == "test") {
             return true;
         }
         if attr.path().is_ident("cfg")
@@ -130,13 +121,7 @@ pub(crate) fn eval_const_str_expr(e: &Expr) -> Option<String> {
         Expr::Paren(p) => eval_const_str_expr(&p.expr),
         Expr::Group(g) => eval_const_str_expr(&g.expr),
         Expr::Macro(em) => {
-            if em
-                .mac
-                .path
-                .segments
-                .last()
-                .is_some_and(|s| s.ident == "concat")
-            {
+            if em.mac.path.segments.last().is_some_and(|s| s.ident == "concat") {
                 eval_concat_tokens(&em.mac.tokens)
             } else {
                 None
@@ -169,13 +154,7 @@ impl<'b, 'a> FileCollector<'b, 'a> {
         attrs.first().map_or(fallback, |a| a.pound_token.span)
     }
 
-    pub(crate) fn record_test_attrs(
-        &mut self,
-        attrs: &[Attribute],
-        sp_start: Span,
-        sp_end: Span,
-        allow_span: bool,
-    ) {
+    pub(crate) fn record_test_attrs(&mut self, attrs: &[Attribute], sp_start: Span, sp_end: Span, allow_span: bool) {
         if allow_span && attrs_indicate_test(attrs) {
             self.test_spans
                 .push(self.span_pair(self.attr_start(attrs, sp_start), sp_end));
@@ -226,11 +205,7 @@ impl<'b, 'a> FileCollector<'b, 'a> {
             self.attr_start(attrs, sig.fn_token.span),
             block.brace_token.span.close(),
         );
-        let header_end = lc_to_byte_in_str(
-            self.content,
-            self.line_starts,
-            block.brace_token.span.open().start(),
-        );
+        let header_end = lc_to_byte_in_str(self.content, self.line_starts, block.brace_token.span.open().start());
         self.raw_fns.push(RawFnEntry {
             name,
             is_method,
@@ -245,12 +220,7 @@ impl<'b, 'a> FileCollector<'b, 'a> {
         });
     }
 
-    pub(crate) fn record_macro_name_tokens(
-        &mut self,
-        name: &str,
-        span: Span,
-        tokens: &TokenStream,
-    ) {
+    pub(crate) fn record_macro_name_tokens(&mut self, name: &str, span: Span, tokens: &TokenStream) {
         let pos = lc_to_byte_in_str(self.content, self.line_starts, span.start());
         if name == "concat" {
             if let Some(joined) = eval_concat_tokens(tokens) {
@@ -262,8 +232,7 @@ impl<'b, 'a> FileCollector<'b, 'a> {
             && let Ok(expr) = syn::parse2::<syn::Expr>(tokens.clone())
             && let Some(path_str) = eval_const_str_expr(&expr)
         {
-            self.include_str_paths
-                .push((pos, path_str, name == "include_bytes"));
+            self.include_str_paths.push((pos, path_str, name == "include_bytes"));
         }
     }
 
@@ -319,36 +288,20 @@ impl<'b, 'a> Visit<'a> for FileCollector<'b, 'a> {
                 visit::visit_item_mod(self, m);
             }
             Item::Fn(f) => {
-                self.record_test_attrs(
-                    &f.attrs,
-                    f.sig.fn_token.span,
-                    f.block.brace_token.span.close(),
-                    true,
-                );
+                self.record_test_attrs(&f.attrs, f.sig.fn_token.span, f.block.brace_token.span.close(), true);
                 self.record_fn(f.sig.ident.to_string(), false, &f.attrs, &f.sig, &f.block);
                 visit::visit_item_fn(self, f);
             }
             Item::Struct(s) => {
                 let end_sp = match &s.fields {
                     Fields::Named(n) => n.brace_token.span.close(),
-                    Fields::Unnamed(u) => s
-                        .semi_token
-                        .as_ref()
-                        .map_or(u.paren_token.span.close(), |sm| sm.span),
+                    Fields::Unnamed(u) => s.semi_token.as_ref().map_or(u.paren_token.span.close(), |sm| sm.span),
                     Fields::Unit => s.semi_token.as_ref().map_or(s.ident.span(), |sm| sm.span),
                 };
                 self.record_test_attrs(&s.attrs, s.struct_token.span, end_sp, true);
                 let fields = match &s.fields {
-                    Fields::Named(n) => n
-                        .named
-                        .iter()
-                        .map(|f| SimpleType::from_syn(&f.ty))
-                        .collect(),
-                    Fields::Unnamed(u) => u
-                        .unnamed
-                        .iter()
-                        .map(|f| SimpleType::from_syn(&f.ty))
-                        .collect(),
+                    Fields::Named(n) => n.named.iter().map(|f| SimpleType::from_syn(&f.ty)).collect(),
+                    Fields::Unnamed(u) => u.unnamed.iter().map(|f| SimpleType::from_syn(&f.ty)).collect(),
                     Fields::Unit => Vec::new(),
                 };
                 self.raw_structs.push(StructInfo {
@@ -359,21 +312,11 @@ impl<'b, 'a> Visit<'a> for FileCollector<'b, 'a> {
                 });
             }
             Item::Enum(e) => {
-                self.record_test_attrs(
-                    &e.attrs,
-                    e.enum_token.span,
-                    e.brace_token.span.close(),
-                    true,
-                );
+                self.record_test_attrs(&e.attrs, e.enum_token.span, e.brace_token.span.close(), true);
                 self.enums.push(e);
             }
             Item::Impl(imp) => {
-                self.record_test_attrs(
-                    &imp.attrs,
-                    imp.impl_token.span,
-                    imp.brace_token.span.close(),
-                    true,
-                );
+                self.record_test_attrs(&imp.attrs, imp.impl_token.span, imp.brace_token.span.close(), true);
                 let self_ty_name = last_path_ident(&imp.self_ty);
                 for ii in &imp.items {
                     if let syn::ImplItem::Fn(mf) = ii {
@@ -391,24 +334,13 @@ impl<'b, 'a> Visit<'a> for FileCollector<'b, 'a> {
                             mf.block.brace_token.span.close(),
                             true,
                         );
-                        self.record_fn(
-                            mf.sig.ident.to_string(),
-                            true,
-                            &mf.attrs,
-                            &mf.sig,
-                            &mf.block,
-                        );
+                        self.record_fn(mf.sig.ident.to_string(), true, &mf.attrs, &mf.sig, &mf.block);
                         visit::visit_impl_item_fn(self, mf);
                     }
                 }
             }
             Item::Trait(tr) => {
-                self.record_test_attrs(
-                    &tr.attrs,
-                    tr.trait_token.span,
-                    tr.brace_token.span.close(),
-                    true,
-                );
+                self.record_test_attrs(&tr.attrs, tr.trait_token.span, tr.brace_token.span.close(), true);
                 for ti in &tr.items {
                     if let syn::TraitItem::Fn(tf) = ti
                         && let Some(ref blk) = tf.default
@@ -420,12 +352,7 @@ impl<'b, 'a> Visit<'a> for FileCollector<'b, 'a> {
             }
             Item::Use(u) => {
                 self.record_test_attrs(&u.attrs, u.use_token.span, u.semi_token.span, true);
-                collect_use_tree(
-                    &u.tree,
-                    &mut Vec::new(),
-                    &mut self.use_aliases,
-                    &mut self.command_types,
-                );
+                collect_use_tree(&u.tree, &mut Vec::new(), &mut self.use_aliases, &mut self.command_types);
             }
             Item::Type(t) => {
                 self.record_test_attrs(&t.attrs, t.type_token.span, t.semi_token.span, true);
@@ -442,12 +369,7 @@ impl<'b, 'a> Visit<'a> for FileCollector<'b, 'a> {
                     },
                     |s| s.span,
                 );
-                let start_sp = m
-                    .mac
-                    .path
-                    .segments
-                    .first()
-                    .map_or(end_sp, |s| s.ident.span());
+                let start_sp = m.mac.path.segments.first().map_or(end_sp, |s| s.ident.span());
                 self.record_test_attrs(&m.attrs, start_sp, end_sp, true);
                 if m.mac.path.is_ident("macro_rules")
                     && let Some(id) = &m.ident
@@ -484,23 +406,13 @@ impl<'b, 'a> Visit<'a> for FileCollector<'b, 'a> {
     }
 
     fn visit_item_fn(&mut self, i: &'a ItemFn) {
-        self.record_test_attrs(
-            &i.attrs,
-            i.sig.fn_token.span,
-            i.block.brace_token.span.close(),
-            true,
-        );
+        self.record_test_attrs(&i.attrs, i.sig.fn_token.span, i.block.brace_token.span.close(), true);
         self.record_fn(i.sig.ident.to_string(), false, &i.attrs, &i.sig, &i.block);
         visit::visit_item_fn(self, i);
     }
 
     fn visit_impl_item_fn(&mut self, i: &'a ImplItemFn) {
-        self.record_test_attrs(
-            &i.attrs,
-            i.sig.fn_token.span,
-            i.block.brace_token.span.close(),
-            true,
-        );
+        self.record_test_attrs(&i.attrs, i.sig.fn_token.span, i.block.brace_token.span.close(), true);
         self.record_fn(i.sig.ident.to_string(), true, &i.attrs, &i.sig, &i.block);
         visit::visit_impl_item_fn(self, i);
     }
@@ -513,12 +425,7 @@ impl<'b, 'a> Visit<'a> for FileCollector<'b, 'a> {
     }
 
     fn visit_item_use(&mut self, i: &'a ItemUse) {
-        collect_use_tree(
-            &i.tree,
-            &mut Vec::new(),
-            &mut self.use_aliases,
-            &mut self.command_types,
-        );
+        collect_use_tree(&i.tree, &mut Vec::new(), &mut self.use_aliases, &mut self.command_types);
     }
 
     fn visit_item_type(&mut self, i: &'a ItemType) {
@@ -530,23 +437,12 @@ impl<'b, 'a> Visit<'a> for FileCollector<'b, 'a> {
     fn visit_item_struct(&mut self, i: &'a ItemStruct) {
         let end_sp = match &i.fields {
             Fields::Named(n) => n.brace_token.span.close(),
-            Fields::Unnamed(u) => i
-                .semi_token
-                .as_ref()
-                .map_or(u.paren_token.span.close(), |sm| sm.span),
+            Fields::Unnamed(u) => i.semi_token.as_ref().map_or(u.paren_token.span.close(), |sm| sm.span),
             Fields::Unit => i.semi_token.as_ref().map_or(i.ident.span(), |sm| sm.span),
         };
         let fields = match &i.fields {
-            Fields::Named(n) => n
-                .named
-                .iter()
-                .map(|f| SimpleType::from_syn(&f.ty))
-                .collect(),
-            Fields::Unnamed(u) => u
-                .unnamed
-                .iter()
-                .map(|f| SimpleType::from_syn(&f.ty))
-                .collect(),
+            Fields::Named(n) => n.named.iter().map(|f| SimpleType::from_syn(&f.ty)).collect(),
+            Fields::Unnamed(u) => u.unnamed.iter().map(|f| SimpleType::from_syn(&f.ty)).collect(),
             Fields::Unit => Vec::new(),
         };
         self.raw_structs.push(StructInfo {
@@ -635,9 +531,7 @@ pub(crate) fn quote_type_compact(ty: &Type) -> String {
                                 out.push('\'');
                                 out.push_str(&lt.ident.to_string());
                             }
-                            GenericArgument::Type(inner) => {
-                                out.push_str(&quote_type_compact(inner))
-                            }
+                            GenericArgument::Type(inner) => out.push_str(&quote_type_compact(inner)),
                             _ => out.push('_'),
                         }
                     }
@@ -709,13 +603,7 @@ pub(crate) fn scan_tokens_for_sinks(
     let flat = flatten_tokens(ts);
     let mut flags = SinkFlags::default();
     let mut invoked_macros = Vec::new();
-    scan_flat_toks(
-        &flat,
-        command_types,
-        use_aliases,
-        &mut flags,
-        &mut invoked_macros,
-    );
+    scan_flat_toks(&flat, command_types, use_aliases, &mut flags, &mut invoked_macros);
     (flags, invoked_macros)
 }
 
@@ -769,13 +657,10 @@ pub(crate) fn scan_flat_toks(
                 if matches!(id.as_str(), "spawn" | "output" | "status")
                     && i >= 1
                     && matches!(toks.get(i - 1), Some(FlatTok::Punct('.')))
-                    && matches!(
-                        toks.get(i + 1),
-                        Some(FlatTok::Group(Delimiter::Parenthesis, _))
-                    )
+                    && matches!(toks.get(i + 1), Some(FlatTok::Group(Delimiter::Parenthesis, _)))
                 {
-                    let is_thread_builder = i >= 4
-                        && matches!(toks.get(i - 4), Some(FlatTok::Ident(b)) if b == "Builder");
+                    let is_thread_builder =
+                        i >= 4 && matches!(toks.get(i - 4), Some(FlatTok::Ident(b)) if b == "Builder");
                     if !is_thread_builder {
                         flags.exec = true;
                     }
@@ -825,25 +710,17 @@ pub(crate) fn scan_flat_toks(
                     && matches!(toks.get(i + 1), Some(FlatTok::Punct(':')))
                     && matches!(toks.get(i + 2), Some(FlatTok::Punct(':')))
                     && let Some(FlatTok::Ident(m)) = toks.get(i + 3)
-                    && matches!(
-                        m.as_str(),
-                        "write" | "write_all" | "write_fmt" | "write_vectored"
-                    )
+                    && matches!(m.as_str(), "write" | "write_all" | "write_fmt" | "write_vectored")
                 {
                     flags.io = true;
                 }
                 if matches!(prev_resolved.as_str(), "stdout" | "stderr")
-                    && matches!(
-                        toks.get(i + 1),
-                        Some(FlatTok::Group(Delimiter::Parenthesis, _))
-                    )
+                    && matches!(toks.get(i + 1), Some(FlatTok::Group(Delimiter::Parenthesis, _)))
                 {
                     flags.io = true;
                 }
-                if matches!(
-                    id.as_str(),
-                    "write" | "write_all" | "write_fmt" | "write_vectored"
-                ) && i >= 1
+                if matches!(id.as_str(), "write" | "write_all" | "write_fmt" | "write_vectored")
+                    && i >= 1
                     && matches!(toks.get(i - 1), Some(FlatTok::Punct('.')))
                 {
                     flags.io = true;
@@ -873,16 +750,8 @@ impl<'a> Visit<'a> for TopBindingVisitor<'a> {
     fn visit_item_const(&mut self, c: &'a syn::ItemConst) {
         let ident = c.ident.to_string();
         let decl_span = (
-            lc_to_byte_in_str(
-                self.ctx.content,
-                self.ctx.line_starts,
-                c.const_token.span.start(),
-            ),
-            lc_to_byte_in_str(
-                self.ctx.content,
-                self.ctx.line_starts,
-                c.semi_token.span.end(),
-            ),
+            lc_to_byte_in_str(self.ctx.content, self.ctx.line_starts, c.const_token.span.start()),
+            lc_to_byte_in_str(self.ctx.content, self.ctx.line_starts, c.semi_token.span.end()),
         );
         let init_span = self.ctx.expr_bytes(&c.expr);
         self.bindings.push(BindingInfo {
@@ -900,16 +769,8 @@ impl<'a> Visit<'a> for TopBindingVisitor<'a> {
     fn visit_item_static(&mut self, s: &'a syn::ItemStatic) {
         let ident = s.ident.to_string();
         let decl_span = (
-            lc_to_byte_in_str(
-                self.ctx.content,
-                self.ctx.line_starts,
-                s.static_token.span.start(),
-            ),
-            lc_to_byte_in_str(
-                self.ctx.content,
-                self.ctx.line_starts,
-                s.semi_token.span.end(),
-            ),
+            lc_to_byte_in_str(self.ctx.content, self.ctx.line_starts, s.static_token.span.start()),
+            lc_to_byte_in_str(self.ctx.content, self.ctx.line_starts, s.semi_token.span.end()),
         );
         let init_span = self.ctx.expr_bytes(&s.expr);
         self.bindings.push(BindingInfo {
@@ -947,8 +808,7 @@ impl<'a> Visit<'a> for TopBindingVisitor<'a> {
                     span: sp,
                     callee_name: callee_name.clone(),
                     is_empty_str_only: is_empty_str_expr(arg),
-                    has_return_or_block: matches!(arg, Expr::Block(_) | Expr::Return(_))
-                        || expr_contains_return(arg),
+                    has_return_or_block: matches!(arg, Expr::Block(_) | Expr::Return(_)) || expr_contains_return(arg),
                 });
             }
         }
@@ -994,8 +854,7 @@ impl<'a> FnBodyVisitor<'a> {
                 self.direct_io_sink = true;
             }
         }
-        let (tok_flags, invoked) =
-            scan_tokens_for_sinks(&mac.tokens, self.ctx.command_types, self.ctx.use_aliases);
+        let (tok_flags, invoked) = scan_tokens_for_sinks(&mac.tokens, self.ctx.command_types, self.ctx.use_aliases);
         if tok_flags.exec {
             self.direct_exec_sink = true;
         }
@@ -1023,25 +882,15 @@ impl<'a> FnBodyVisitor<'a> {
             syn::MacroDelimiter::Brace(b) => b.span.close(),
             syn::MacroDelimiter::Bracket(b) => b.span.close(),
         });
-        let sp = (
-            self.ctx.span_bytes(start_sp).0,
-            self.ctx.span_bytes(end_sp).1,
-        );
+        let sp = (self.ctx.span_bytes(start_sp).0, self.ctx.span_bytes(end_sp).1);
         let raw_text = self.ctx.content.get(sp.0..sp.1).unwrap_or("");
-        let has_sink = tok_flags.exec
-            || tok_flags.io
-            || matches!(name.as_str(), "println" | "eprintln" | "print" | "dbg");
+        let has_sink =
+            tok_flags.exec || tok_flags.io || matches!(name.as_str(), "println" | "eprintln" | "print" | "dbg");
         let is_assert = matches!(
             name.as_str(),
-            "assert"
-                | "assert_eq"
-                | "assert_ne"
-                | "debug_assert"
-                | "debug_assert_eq"
-                | "debug_assert_ne"
+            "assert" | "assert_eq" | "assert_ne" | "debug_assert" | "debug_assert_eq" | "debug_assert_ne"
         );
-        let is_negative_assert =
-            is_assert && !has_sink && is_genuine_negative_assert_tokens(&mac.tokens, raw_text);
+        let is_negative_assert = is_assert && !has_sink && is_genuine_negative_assert_tokens(&mac.tokens, raw_text);
 
         self.macro_calls.push(MacroCallSpan {
             span: sp,
@@ -1109,10 +958,7 @@ impl<'a> Visit<'a> for FnBodyVisitor<'a> {
     fn visit_stmt(&mut self, s: &'a Stmt) {
         let sp = self.ctx.stmt_bytes(s);
         let raw_text = self.ctx.content.get(sp.0..sp.1).unwrap_or("");
-        let compact: String = raw_text
-            .chars()
-            .filter(|c| !c.is_ascii_whitespace())
-            .collect();
+        let compact: String = raw_text.chars().filter(|c| !c.is_ascii_whitespace()).collect();
         let is_rej = stmt_is_rejection_expr(s, &compact);
         let is_rt_rej = expr_or_stmt_is_genuine_rejection(s, false);
         self.stmts.push(StmtEntry {
@@ -1179,12 +1025,7 @@ impl<'a> Visit<'a> for FnBodyVisitor<'a> {
             }
             Expr::Call(call) => {
                 if let Expr::Path(ep) = call.func.as_ref() {
-                    let segs: Vec<String> = ep
-                        .path
-                        .segments
-                        .iter()
-                        .map(|s| s.ident.to_string())
-                        .collect();
+                    let segs: Vec<String> = ep.path.segments.iter().map(|s| s.ident.to_string()).collect();
                     if let Some(last) = segs.last() {
                         let resolved_last = self.ctx.use_aliases.get(last).unwrap_or(last);
                         self.callees.push(resolved_last.clone());
@@ -1200,36 +1041,28 @@ impl<'a> Visit<'a> for FnBodyVisitor<'a> {
                         if last == "new" && segs.len() >= 2 {
                             let prev = &segs[segs.len() - 2];
                             let prev_res = self.ctx.use_aliases.get(prev).unwrap_or(prev);
-                            if self.ctx.command_types.contains(prev)
-                                || self.ctx.command_types.contains(prev_res)
-                            {
+                            if self.ctx.command_types.contains(prev) || self.ctx.command_types.contains(prev_res) {
                                 self.direct_exec_sink = true;
                             }
                         }
                         if matches!(last.as_str(), "spawn" | "output" | "status") {
-                            let is_thread = segs.len() >= 2
-                                && matches!(segs[segs.len() - 2].as_str(), "thread" | "Builder");
+                            let is_thread =
+                                segs.len() >= 2 && matches!(segs[segs.len() - 2].as_str(), "thread" | "Builder");
                             if is_thread {
                                 self.has_thread_spawn = true;
                             } else {
                                 self.direct_exec_sink = true;
                             }
                         }
-                        if last == "from_utf8_unchecked"
-                            || matches!(resolved_last.as_str(), "stdout" | "stderr")
-                        {
+                        if last == "from_utf8_unchecked" || matches!(resolved_last.as_str(), "stdout" | "stderr") {
                             self.direct_io_sink = true;
                         }
                         if last == "set_var"
                             || last == "remove_var"
-                            || matches!(last.as_str(), "channel" | "sync_channel")
-                                && segs.iter().any(|s| s == "mpsc")
-                            || segs.iter().any(|s| {
-                                s == "mpsc"
-                                    || s == "Sender"
-                                    || s == "SyncSender"
-                                    || s.starts_with("Atomic")
-                            })
+                            || matches!(last.as_str(), "channel" | "sync_channel") && segs.iter().any(|s| s == "mpsc")
+                            || segs
+                                .iter()
+                                .any(|s| s == "mpsc" || s == "Sender" || s == "SyncSender" || s.starts_with("Atomic"))
                         {
                             self.has_global_state_sink = true;
                         }
@@ -1239,17 +1072,11 @@ impl<'a> Visit<'a> for FnBodyVisitor<'a> {
                         if segs.len() >= 2 {
                             let prev = &segs[segs.len() - 2];
                             let prev_res = self.ctx.use_aliases.get(prev).unwrap_or(prev);
-                            if (prev_res == "fs"
-                                && matches!(last.as_str(), "write" | "copy" | "rename"))
-                                || (prev_res == "File"
-                                    && matches!(last.as_str(), "create" | "create_new" | "options"))
-                                || (prev_res == "io"
-                                    && matches!(last.as_str(), "copy" | "stdout" | "stderr"))
+                            if (prev_res == "fs" && matches!(last.as_str(), "write" | "copy" | "rename"))
+                                || (prev_res == "File" && matches!(last.as_str(), "create" | "create_new" | "options"))
+                                || (prev_res == "io" && matches!(last.as_str(), "copy" | "stdout" | "stderr"))
                                 || (prev_res == "Write"
-                                    && matches!(
-                                        last.as_str(),
-                                        "write" | "write_all" | "write_fmt" | "write_vectored"
-                                    ))
+                                    && matches!(last.as_str(), "write" | "write_all" | "write_fmt" | "write_vectored"))
                                 || matches!(
                                     prev_res.as_str(),
                                     "OpenOptions"
@@ -1273,10 +1100,8 @@ impl<'a> Visit<'a> for FnBodyVisitor<'a> {
                                 span: sp,
                                 callee_name: resolved_last.clone(),
                                 is_empty_str_only: is_empty_str_expr(arg),
-                                has_return_or_block: matches!(
-                                    arg,
-                                    Expr::Block(_) | Expr::Return(_)
-                                ) || expr_contains_return(arg),
+                                has_return_or_block: matches!(arg, Expr::Block(_) | Expr::Return(_))
+                                    || expr_contains_return(arg),
                             });
                         }
                     }
@@ -1289,18 +1114,14 @@ impl<'a> Visit<'a> for FnBodyVisitor<'a> {
                 if matches!(m.as_str(), "spawn" | "output" | "status") {
                     let recv_sp = self.ctx.expr_bytes(&mc.receiver);
                     let recv_txt = self.ctx.content.get(recv_sp.0..recv_sp.1).unwrap_or("");
-                    let is_thread_builder =
-                        recv_txt.contains("thread::Builder") || recv_txt.contains("std::thread");
+                    let is_thread_builder = recv_txt.contains("thread::Builder") || recv_txt.contains("std::thread");
                     if is_thread_builder {
                         self.has_thread_spawn = true;
                     } else {
                         self.direct_exec_sink = true;
                     }
                 }
-                if matches!(
-                    m.as_str(),
-                    "write" | "write_all" | "write_fmt" | "write_vectored"
-                ) {
+                if matches!(m.as_str(), "write" | "write_all" | "write_fmt" | "write_vectored") {
                     self.direct_io_sink = true;
                 }
                 if matches!(
@@ -1352,12 +1173,7 @@ impl<'a> Visit<'a> for FnBodyVisitor<'a> {
                 visit::visit_expr_method_call(self, mc);
             }
             Expr::Path(ep) => {
-                let segs: Vec<String> = ep
-                    .path
-                    .segments
-                    .iter()
-                    .map(|s| s.ident.to_string())
-                    .collect();
+                let segs: Vec<String> = ep.path.segments.iter().map(|s| s.ident.to_string()).collect();
                 for s in &segs {
                     if s == "WlanGetProfile" || s == "WLAN_PROFILE_GET_PLAINTEXT_KEY" {
                         self.has_wlan_get_profile = true;
@@ -1377,8 +1193,7 @@ impl<'a> Visit<'a> for FnBodyVisitor<'a> {
                     ) {
                         self.direct_io_sink = true;
                     }
-                    if s == "mpsc" || s == "Sender" || s == "SyncSender" || s.starts_with("Atomic")
-                    {
+                    if s == "mpsc" || s == "Sender" || s == "SyncSender" || s.starts_with("Atomic") {
                         self.has_global_state_sink = true;
                     }
                 }
@@ -1495,10 +1310,7 @@ pub(crate) fn collect_pat_idents(pat: &Pat, out: &mut Vec<String>) {
     }
 }
 
-pub(crate) fn assert_non_lit_tokens_before_msg(
-    tokens: &TokenStream,
-    is_eq_or_ne: bool,
-) -> Vec<TokenTree> {
+pub(crate) fn assert_non_lit_tokens_before_msg(tokens: &TokenStream, is_eq_or_ne: bool) -> Vec<TokenTree> {
     let max_commas = if is_eq_or_ne { 1usize } else { 0usize };
     let mut commas = 0usize;
     let mut out = Vec::new();
@@ -1655,12 +1467,7 @@ pub(crate) fn expr_or_stmt_is_genuine_rejection(stmt: &Stmt, allow_assert_macros
             } else if self.allow_assert_macros
                 && matches!(
                     name.as_str(),
-                    "assert"
-                        | "assert_eq"
-                        | "assert_ne"
-                        | "debug_assert"
-                        | "debug_assert_eq"
-                        | "debug_assert_ne"
+                    "assert" | "assert_eq" | "assert_ne" | "debug_assert" | "debug_assert_eq" | "debug_assert_ne"
                 )
             {
                 let is_eq = name.ends_with("_eq") || name.ends_with("_ne");
@@ -1690,12 +1497,7 @@ pub(crate) fn stmt_is_rejection_expr(stmt: &Stmt, _compact: &str) -> bool {
             .unwrap_or_default();
         if matches!(
             name.as_str(),
-            "assert"
-                | "assert_eq"
-                | "assert_ne"
-                | "debug_assert"
-                | "debug_assert_eq"
-                | "debug_assert_ne"
+            "assert" | "assert_eq" | "assert_ne" | "debug_assert" | "debug_assert_eq" | "debug_assert_ne"
         ) {
             let is_eq = name.ends_with("_eq") || name.ends_with("_ne");
             let expr_tts = assert_non_lit_tokens_before_msg(&sm.mac.tokens, is_eq);

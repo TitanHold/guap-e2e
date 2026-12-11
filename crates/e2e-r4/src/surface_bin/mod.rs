@@ -21,11 +21,10 @@ pub(crate) const CHUNK_SIZE: usize = 4 * 1024 * 1024;
 pub(crate) const OVERLAP_SIZE: usize = 4096;
 
 pub(crate) const EXCLUDED_BINARY_EXTENSIONS: &[&str] = &[
-    "d", "rlib", "rmeta", "o", "obj", "a", "pdb", "lib", "exp", "ilk", "bc", "class", "jar", "rs",
-    "py", "sh", "ps1", "c", "h", "cpp", "hpp", "ts", "js", "json", "toml", "yaml", "yml", "md",
-    "txt", "lock", "xml", "html", "css", "csv", "tsv", "sql", "sqlite", "db", "png", "jpg", "jpeg",
-    "ico", "svg", "zip", "gz", "tar", "manifest", "rc", "res", "log", "jsonl", "evt", "evtx",
-    "pcap", "pcapng", "etl",
+    "d", "rlib", "rmeta", "o", "obj", "a", "pdb", "lib", "exp", "ilk", "bc", "class", "jar", "rs", "py", "sh", "ps1",
+    "c", "h", "cpp", "hpp", "ts", "js", "json", "toml", "yaml", "yml", "md", "txt", "lock", "xml", "html", "css",
+    "csv", "tsv", "sql", "sqlite", "db", "png", "jpg", "jpeg", "ico", "svg", "zip", "gz", "tar", "manifest", "rc",
+    "res", "log", "jsonl", "evt", "evtx", "pcap", "pcapng", "etl",
 ];
 
 pub(crate) fn is_elf_or_macho_magic(magic: [u8; 4]) -> bool {
@@ -84,10 +83,7 @@ pub fn discover_binaries(guap_root: &Path) -> Result<Vec<PathBuf>> {
     discover_binaries_with_excludes(guap_root, &HashSet::new())
 }
 
-pub fn discover_binaries_with_excludes(
-    guap_root: &Path,
-    extra_excludes: &HashSet<String>,
-) -> Result<Vec<PathBuf>> {
+pub fn discover_binaries_with_excludes(guap_root: &Path, extra_excludes: &HashSet<String>) -> Result<Vec<PathBuf>> {
     let mut binaries = Vec::new();
 
     for entry in WalkDir::new(guap_root)
@@ -95,8 +91,7 @@ pub fn discover_binaries_with_excludes(
         .into_iter()
         .filter_entry(|e| should_visit_binary_tree(guap_root, e, extra_excludes))
     {
-        let entry =
-            entry.with_context(|| format!("walking binaries in {}", guap_root.display()))?;
+        let entry = entry.with_context(|| format!("walking binaries in {}", guap_root.display()))?;
         if !entry.file_type().is_file() {
             continue;
         }
@@ -109,9 +104,7 @@ pub fn discover_binaries_with_excludes(
             .extension()
             .map(|e| e.to_string_lossy().to_ascii_lowercase())
             .unwrap_or_default();
-        if matches!(ext.as_str(), "exe" | "dll" | "so" | "dylib")
-            || is_versioned_shared_object(&file_name_lower)
-        {
+        if matches!(ext.as_str(), "exe" | "dll" | "so" | "dylib") || is_versioned_shared_object(&file_name_lower) {
             binaries.push(path.to_path_buf());
             continue;
         }
@@ -127,11 +120,7 @@ pub fn discover_binaries_with_excludes(
     Ok(binaries)
 }
 
-pub(crate) fn should_visit_binary_tree(
-    guap_root: &Path,
-    entry: &DirEntry,
-    extra_excludes: &HashSet<String>,
-) -> bool {
+pub(crate) fn should_visit_binary_tree(guap_root: &Path, entry: &DirEntry, extra_excludes: &HashSet<String>) -> bool {
     if entry.depth() == 0 {
         return true;
     }
@@ -170,8 +159,7 @@ pub(crate) fn should_visit_binary_tree(
                 // Inside target/<triple>/{debug,release}, do not allow subdirs of target/debug or target/release
                 !parent.eq_ignore_ascii_case("debug")
                     && !parent.eq_ignore_ascii_case("release")
-                    && (child.eq_ignore_ascii_case("debug")
-                        || child.eq_ignore_ascii_case("release"))
+                    && (child.eq_ignore_ascii_case("debug") || child.eq_ignore_ascii_case("release"))
             }
             _ => false,
         };
@@ -207,8 +195,7 @@ pub(crate) fn contains_ascii_ci(haystack: &[u8], needle_lower: &[u8]) -> bool {
 pub(crate) fn pk11_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r"(?i)(?:^|[^a-zA-Z0-9])(PK11SDR_Decrypt)(?:$|[^a-zA-Z0-9])")
-            .expect("valid pk11 regex")
+        Regex::new(r"(?i)(?:^|[^a-zA-Z0-9])(PK11SDR_Decrypt)(?:$|[^a-zA-Z0-9])").expect("valid pk11 regex")
     })
 }
 
@@ -251,13 +238,7 @@ pub fn scan_binaries(
     files_scanned: &mut usize,
     violations: &mut Vec<R4Violation>,
 ) -> Result<()> {
-    scan_binaries_with_excludes(
-        guap_root,
-        registry,
-        &HashSet::new(),
-        files_scanned,
-        violations,
-    )
+    scan_binaries_with_excludes(guap_root, registry, &HashSet::new(), files_scanned, violations)
 }
 
 pub fn scan_binaries_with_excludes(
@@ -298,8 +279,7 @@ pub(crate) fn scan_single_binary(
         ) {
             continue;
         }
-        if rule.def.kind == RuleKind::LegacyAcm && registry.acm_audio_context_regex.is_match(&stem)
-        {
+        if rule.def.kind == RuleKind::LegacyAcm && registry.acm_audio_context_regex.is_match(&stem) {
             continue;
         }
         for (_, _, matched) in registry.find_all_matches(idx, &stem) {
@@ -309,18 +289,12 @@ pub(crate) fn scan_single_binary(
                 path: bin_path.to_path_buf(),
                 line: None,
                 matched_symbol: matched,
-                detail: format!(
-                    "Binary filename matches prohibited R4 tool ({})",
-                    rule.def.description
-                ),
+                detail: format!("Binary filename matches prohibited R4 tool ({})", rule.def.description),
             });
         }
     }
 
-    let path_norm_lower = bin_path
-        .to_string_lossy()
-        .replace('\\', "/")
-        .to_ascii_lowercase();
+    let path_norm_lower = bin_path.to_string_lossy().replace('\\', "/").to_ascii_lowercase();
     let stem_lower = stem.to_ascii_lowercase();
     let is_winctl_bin = path_norm_lower.contains("winctl2rust");
     let is_winctl_desktop_bin = is_winctl_bin
@@ -334,8 +308,7 @@ pub(crate) fn scan_single_binary(
     let is_sys2rust_bin = path_norm_lower.contains("sys2rust");
     let is_net2rust_bin = path_norm_lower.contains("net2rust");
 
-    let mut file =
-        File::open(bin_path).with_context(|| format!("opening binary {}", bin_path.display()))?;
+    let mut file = File::open(bin_path).with_context(|| format!("opening binary {}", bin_path.display()))?;
     let mut buf = vec![0u8; CHUNK_SIZE + OVERLAP_SIZE];
     let mut carry_len = 0usize;
     let mut prev_ascii_cont = false;
@@ -428,7 +401,8 @@ pub(crate) fn scan_single_binary(
         }
         if is_sys2rust_bin
             && !saw_sys2rust_shell_ro_vae
-            && strings_buf.contains("Inspect desktop SysListView32 icon coordinates via VirtualAllocEx+ReadProcessMemory")
+            && strings_buf
+                .contains("Inspect desktop SysListView32 icon coordinates via VirtualAllocEx+ReadProcessMemory")
         {
             saw_sys2rust_shell_ro_vae = true;
         }
@@ -450,9 +424,7 @@ pub(crate) fn scan_single_binary(
         {
             saw_windows_crate_wpm = true;
         }
-        if !saw_non_winsafe_wpm_line
-            && contains_ascii_ci(strings_buf.as_bytes(), b"writeprocessmemory")
-        {
+        if !saw_non_winsafe_wpm_line && contains_ascii_ci(strings_buf.as_bytes(), b"writeprocessmemory") {
             for wline in strings_buf.lines() {
                 if !contains_ascii_ci(wline.as_bytes(), b"writeprocessmemory") {
                     continue;
@@ -488,15 +460,12 @@ pub(crate) fn scan_single_binary(
         }
         if is_winctl_bin
             && !saw_wh_ll
-            && (registry.hook_ll_const_regex.is_match(&strings_buf)
-                || hook_ll_elf_re.is_match(&strings_buf))
+            && (registry.hook_ll_const_regex.is_match(&strings_buf) || hook_ll_elf_re.is_match(&strings_buf))
         {
             saw_wh_ll = true;
         }
 
-        if is_net2rust_bin
-            && (strings_buf.contains("sanitize_wlan_profile_xml")
-                || strings_buf.contains("redact_wlan"))
+        if is_net2rust_bin && (strings_buf.contains("sanitize_wlan_profile_xml") || strings_buf.contains("redact_wlan"))
         {
             saw_wlan_sanitizer_fn = true;
         }
@@ -522,8 +491,7 @@ pub(crate) fn scan_single_binary(
                     path: bin_path.to_path_buf(),
                     line: None,
                     matched_symbol: sym,
-                    detail: "Prohibited PK11SDR_Decrypt symbol found in compiled binary"
-                        .to_string(),
+                    detail: "Prohibited PK11SDR_Decrypt symbol found in compiled binary".to_string(),
                 });
             }
         }
@@ -538,8 +506,7 @@ pub(crate) fn scan_single_binary(
                     continue;
                 }
                 if rule.def.rule_id == "R4-CRED-02"
-                    && (matched.eq_ignore_ascii_case("product_key")
-                        || matched.eq_ignore_ascii_case("productkey"))
+                    && (matched.eq_ignore_ascii_case("product_key") || matched.eq_ignore_ascii_case("productkey"))
                     && is_debug_bin
                     && is_only_benign_debug_product_key(&strings_buf)
                 {
@@ -578,17 +545,12 @@ pub(crate) fn scan_single_binary(
                                 path: bin_path.to_path_buf(),
                                 line: None,
                                 matched_symbol: matched,
-                                detail: format!(
-                                    "Binary strings match prohibited R4 rule ({})",
-                                    rule.def.description
-                                ),
+                                detail: format!("Binary strings match prohibited R4 rule ({})", rule.def.description),
                             });
                         }
                     }
                     RuleKind::ApiCredPek | RuleKind::Standard => {
-                        if rule.def.rule_id == "R4-API-CRED-05"
-                            && matched.eq_ignore_ascii_case("keymaterial")
-                        {
+                        if rule.def.rule_id == "R4-API-CRED-05" && matched.eq_ignore_ascii_case("keymaterial") {
                             saw_keymaterial = true;
                             if !keymaterial_symbols.contains(&matched) {
                                 keymaterial_symbols.push(matched);
@@ -602,10 +564,7 @@ pub(crate) fn scan_single_binary(
                                 path: bin_path.to_path_buf(),
                                 line: None,
                                 matched_symbol: matched,
-                                detail: format!(
-                                    "Binary strings match prohibited R4 rule ({})",
-                                    rule.def.description
-                                ),
+                                detail: format!("Binary strings match prohibited R4 rule ({})", rule.def.description),
                             });
                         }
                     }
@@ -617,11 +576,8 @@ pub(crate) fn scan_single_binary(
             let overlap_start = total - OVERLAP_SIZE;
             let is_cont = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
             prev_ascii_cont = is_cont(buf[overlap_start - 1]);
-            prev_utf16_even_cont = overlap_start >= 2
-                && buf[overlap_start - 1] == 0
-                && is_cont(buf[overlap_start - 2]);
-            prev_utf16_odd_cont =
-                overlap_start >= 2 && buf[overlap_start] == 0 && is_cont(buf[overlap_start - 1]);
+            prev_utf16_even_cont = overlap_start >= 2 && buf[overlap_start - 1] == 0 && is_cont(buf[overlap_start - 2]);
+            prev_utf16_odd_cont = overlap_start >= 2 && buf[overlap_start] == 0 && is_cont(buf[overlap_start - 1]);
             buf.copy_within(overlap_start..total, 0);
             carry_len = OVERLAP_SIZE;
         } else {
@@ -649,9 +605,7 @@ pub(crate) fn scan_single_binary(
                 path: bin_path.to_path_buf(),
                 line: None,
                 matched_symbol: sym,
-                detail:
-                    "Unredacted <keyMaterial> or WlanGetProfile plaintext key recovery in binary"
-                        .to_string(),
+                detail: "Unredacted <keyMaterial> or WlanGetProfile plaintext key recovery in binary".to_string(),
             });
         }
     }
@@ -673,10 +627,7 @@ pub(crate) fn scan_single_binary(
                 detail: "Dangerous SetWindowsHookEx constant found in binary".to_string(),
             });
         }
-    } else if saw_set_hook
-        && !(is_winctl_bin && saw_wh_ll && !saw_suspicious_hook_dll)
-        && !safe_debug_winsafe_hook
-    {
+    } else if saw_set_hook && !(is_winctl_bin && saw_wh_ll && !saw_suspicious_hook_dll) && !safe_debug_winsafe_hook {
         for sym in set_hook_symbols {
             violations.push(R4Violation {
                 category: "injection_api".to_string(),
@@ -684,8 +635,7 @@ pub(crate) fn scan_single_binary(
                 path: bin_path.to_path_buf(),
                 line: None,
                 matched_symbol: sym,
-                detail: "SetWindowsHookEx in binary outside permitted winctl2rust low-level hook"
-                    .to_string(),
+                detail: "SetWindowsHookEx in binary outside permitted winctl2rust low-level hook".to_string(),
             });
         }
     }
@@ -700,10 +650,7 @@ pub(crate) fn scan_single_binary(
         && !saw_windows_crate_wpm
         && !saw_non_winsafe_wpm_line
         && (!saw_virtual_alloc_ex
-            || (is_sys2rust_bin
-                && saw_winsafe_hproc_wpm
-                && saw_sys2rust_shell_ro_vae
-                && saw_sys2rust_shell_crate));
+            || (is_sys2rust_bin && saw_winsafe_hproc_wpm && saw_sys2rust_shell_ro_vae && saw_sys2rust_shell_crate));
 
     let pe_wpm_violation = saw_wpm
         && !safe_winctl_desktop_wpm
@@ -729,9 +676,7 @@ pub(crate) fn scan_single_binary(
 pub(crate) fn extract_ascii_runs(bytes: &[u8], out: &mut String, skip_leading_alnum: bool) {
     let mut start_idx = 0usize;
     if skip_leading_alnum {
-        while start_idx < bytes.len()
-            && (bytes[start_idx].is_ascii_alphanumeric() || bytes[start_idx] == b'_')
-        {
+        while start_idx < bytes.len() && (bytes[start_idx].is_ascii_alphanumeric() || bytes[start_idx] == b'_') {
             start_idx += 1;
         }
     }
@@ -759,18 +704,10 @@ pub(crate) fn extract_ascii_runs(bytes: &[u8], out: &mut String, skip_leading_al
     }
 }
 
-pub(crate) fn extract_utf16le_runs(
-    bytes: &[u8],
-    offset: usize,
-    out: &mut String,
-    skip_leading_alnum: bool,
-) {
+pub(crate) fn extract_utf16le_runs(bytes: &[u8], offset: usize, out: &mut String, skip_leading_alnum: bool) {
     let mut i = offset;
     if skip_leading_alnum {
-        while i + 1 < bytes.len()
-            && bytes[i + 1] == 0
-            && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_')
-        {
+        while i + 1 < bytes.len() && bytes[i + 1] == 0 && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
             i += 2;
         }
     }
@@ -936,9 +873,7 @@ pub(crate) fn is_benign_product_key_symbol_line(trimmed: &str, lower: &str) -> b
     }
 
     let write_bytes_ok = lower.contains("write_bytes")
-        && (lower.starts_with("write_bytes<")
-            || lower.contains("::write_bytes")
-            || lower.contains("4core3ptr"))
+        && (lower.starts_with("write_bytes<") || lower.contains("::write_bytes") || lower.contains("4core3ptr"))
         && lower.contains("shchangeproductkeyasidlist");
     let tokens = split_symbol_word_tokens(trimmed, "productkey");
     let dangerous_tok = tokens.iter().any(|t| {
@@ -947,18 +882,7 @@ pub(crate) fn is_benign_product_key_symbol_line(trimmed: &str, lower: &str) -> b
         }
         matches!(
             t.as_str(),
-            "read"
-                | "write"
-                | "call"
-                | "get"
-                | "send"
-                | "copy"
-                | "collect"
-                | "put"
-                | "post"
-                | "log"
-                | "print"
-                | "emit"
+            "read" | "write" | "call" | "get" | "send" | "copy" | "collect" | "put" | "post" | "log" | "print" | "emit"
         )
     });
     if dangerous_tok {
@@ -1154,14 +1078,12 @@ mod tests {
             (
                 "wh_getmessage_with_ll",
                 "winctl2rust/target/debug/winctl2rust",
-                b"SetWindowsHookExW\0WM_INPUT/WH_MOUSE_LLaudio_wheel_rules\0WH_GETMESSAGE\0"
-                    .as_slice(),
+                b"SetWindowsHookExW\0WM_INPUT/WH_MOUSE_LLaudio_wheel_rules\0WH_GETMESSAGE\0".as_slice(),
             ),
             (
                 "wh_callwndproc_with_ll",
                 "winctl2rust/target/debug/winctl2rust",
-                b"SetWindowsHookExW\0WM_INPUT/WH_MOUSE_LLaudio_wheel_rules\0WH_CALLWNDPROC\0"
-                    .as_slice(),
+                b"SetWindowsHookExW\0WM_INPUT/WH_MOUSE_LLaudio_wheel_rules\0WH_CALLWNDPROC\0".as_slice(),
             ),
             (
                 "suspicious_dll_with_ll",
@@ -1202,9 +1124,8 @@ mod tests {
             br#"#,=&lt;keyMaterial&gt;[REDACTED]&lt;/keyMaterial&gt;u0027recursion limit exceeded'R4 violation: unredacted <keyMaterial> value detected in exported bytesR4 violation: truncated unclosed <keyMaterial> value detected in exported bytesR4 violation: unredacted <keyMaterial> inside <keyMaterial> attributes detected in exported bytesR4 violation: unclosed <keyMaterial> opening tag detected in exported bytes\u002f\\u002f\\u0022{"_":"<keyMaterial>[REDACTED]</keyMaterial>[REDACTED]"#,
         );
         ok_body.push(0);
-        ok_body.extend_from_slice(
-            b"#,=&lt;keyMaterial&gt;[REDACTED]&lt;/keyMaterial&gt;u0027recursion limit exceeded'\0",
-        );
+        ok_body
+            .extend_from_slice(b"#,=&lt;keyMaterial&gt;[REDACTED]&lt;/keyMaterial&gt;u0027recursion limit exceeded'\0");
         ok_body.extend_from_slice(
             b"x-amz-security-tokenapikeysessionjwtbearersecretpasswdcredential[REDACTED]; domainsecuremax-ageexpirespartitionedtokensidapi_key<keyMaterial>[REDACTED]</keyMaterial>keymaterial</unsafe precondition(s) violated: ptr::offset_from_unsigned requires `self >= origin`\0",
         );

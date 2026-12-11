@@ -1,6 +1,4 @@
-use crate::util::{
-    FIXED_FILETIME, read_u16_le, read_u32_le, utf16le_bytes, utf16le_nul, write_file_deterministic,
-};
+use crate::util::{FIXED_FILETIME, read_u16_le, read_u32_le, utf16le_bytes, utf16le_nul, write_file_deterministic};
 use anyhow::{Result, ensure};
 use std::path::Path;
 
@@ -27,12 +25,7 @@ fn build_nk2() -> Vec<u8> {
     };
 
     for (nick, name, email, weight) in [
-        (
-            "Alice Vance",
-            "Alice Vance",
-            "alice.vance@example.org",
-            500u32,
-        ),
+        ("Alice Vance", "Alice Vance", "alice.vance@example.org", 500u32),
         ("Bob Chen", "Bob Chen", "bob.chen@example.org", 250u32),
     ] {
         out.extend_from_slice(&7u32.to_le_bytes()); // prop_count = 7
@@ -47,8 +40,8 @@ fn build_nk2() -> Vec<u8> {
         out.extend_from_slice(&0u32.to_le_bytes());
         out.extend_from_slice(&0u64.to_le_bytes());
         let entry_id: [u8; 24] = [
-            0, 0, 0, 0, 0x81, 0x2B, 0x1F, 0xA4, 0xBE, 0xA3, 0x10, 0x19, 0x9D, 0x6E, 0x00, 0xDD,
-            0x01, 0x0F, 0x54, 0x02, 0, 0, 0, 1,
+            0, 0, 0, 0, 0x81, 0x2B, 0x1F, 0xA4, 0xBE, 0xA3, 0x10, 0x19, 0x9D, 0x6E, 0x00, 0xDD, 0x01, 0x0F, 0x54, 0x02,
+            0, 0, 0, 1,
         ];
         out.extend_from_slice(&(entry_id.len() as u32).to_le_bytes());
         out.extend_from_slice(&entry_id);
@@ -188,16 +181,7 @@ fn build_msg_cfb() -> Vec<u8> {
         4,
         p4.len() as u64,
     ));
-    dir.extend_from_slice(&msg_dir_entry(
-        "__attach_version1.0_#00000000",
-        1,
-        0,
-        no,
-        no,
-        7,
-        0,
-        0,
-    ));
+    dir.extend_from_slice(&msg_dir_entry("__attach_version1.0_#00000000", 1, 0, no, no, 7, 0, 0));
     dir.extend_from_slice(&msg_dir_entry(
         "__substg1.0_3707001F",
         2,
@@ -348,13 +332,9 @@ pub fn verify_mail_and_wpd_dirs(mail_dir: &Path, wpd_dir: &Path) -> Result<(usiz
     );
     details.push("mail/sample_attachment.eml: MIME verified".into());
 
-    let wpd: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(wpd_dir.join("wpd_device_tree.json"))?)?;
+    let wpd: serde_json::Value = serde_json::from_slice(&std::fs::read(wpd_dir.join("wpd_device_tree.json"))?)?;
     ensure!(
-        wpd["devices"][0]["storages"][0]["objects"]
-            .as_array()
-            .map(|a| a.len())
-            == Some(2),
+        wpd["devices"][0]["storages"][0]["objects"].as_array().map(|a| a.len()) == Some(2),
         "bad wpd_device_tree.json"
     );
     details.push("wpd/wpd_device_tree.json: 2 objects verified".into());
@@ -387,16 +367,8 @@ fn validate_rb_subtree(
     if did == NOSTREAM {
         return Ok(1);
     }
-    ensure!(
-        (did as usize) < entries.len(),
-        "CFB DID {} out of range",
-        did
-    );
-    ensure!(
-        visited.insert(did),
-        "CFB directory cycle or shared node at DID {}",
-        did
-    );
+    ensure!((did as usize) < entries.len(), "CFB DID {} out of range", did);
+    ensure!(visited.insert(did), "CFB directory cycle or shared node at DID {}", did);
     let node = &entries[did as usize];
     ensure!(
         matches!(node.obj_type, 1 | 2 | 5),
@@ -404,12 +376,7 @@ fn validate_rb_subtree(
         did,
         node.obj_type
     );
-    ensure!(
-        node.color <= 1,
-        "CFB DID {} invalid color {}",
-        did,
-        node.color
-    );
+    ensure!(node.color <= 1, "CFB DID {} invalid color {}", did, node.color);
     let is_red = node.color == 0;
     ensure!(
         !(parent_red && is_red),
@@ -432,22 +399,8 @@ fn validate_rb_subtree(
         );
     }
 
-    let left_bh = validate_rb_subtree(
-        entries,
-        node.left,
-        min_bound,
-        Some(&node.name_upper),
-        is_red,
-        visited,
-    )?;
-    let right_bh = validate_rb_subtree(
-        entries,
-        node.right,
-        Some(&node.name_upper),
-        max_bound,
-        is_red,
-        visited,
-    )?;
+    let left_bh = validate_rb_subtree(entries, node.left, min_bound, Some(&node.name_upper), is_red, visited)?;
+    let right_bh = validate_rb_subtree(entries, node.right, Some(&node.name_upper), max_bound, is_red, visited)?;
     ensure!(
         left_bh == right_bh,
         "CFB RB black-height mismatch at DID {}: {} != {}",
@@ -484,17 +437,9 @@ fn verify_cfb_dir_rb_tree(cfb: &[u8]) -> Result<()> {
     let mut sec = first_dir;
     let mut seen_secs = std::collections::BTreeSet::new();
     while sec != 0xFFFF_FFFE && sec != NOSTREAM {
-        ensure!(
-            seen_secs.insert(sec),
-            "CFB directory sector cycle at {}",
-            sec
-        );
+        ensure!(seen_secs.insert(sec), "CFB directory sector cycle at {}", sec);
         let off = (sec as usize + 1) * 512;
-        ensure!(
-            off + 512 <= cfb.len(),
-            "CFB dir sector {} out of bounds",
-            sec
-        );
+        ensure!(off + 512 <= cfb.len(), "CFB dir sector {} out of bounds", sec);
         for slot in 0..4 {
             let e = &cfb[off + slot * 128..off + (slot + 1) * 128];
             let cb_name = read_u16_le(e, 0x40)? as usize;

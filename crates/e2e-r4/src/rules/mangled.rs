@@ -56,8 +56,7 @@ pub(crate) fn is_rust_legacy_hash_suffix(bytes: &[u8], digit_start: usize) -> bo
     while k < bytes.len() && bytes[k].is_ascii_hexdigit() {
         k += 1;
     }
-    k >= hex_start + 4
-        && (k == bytes.len() || bytes[k] == b'E' || !bytes[k].is_ascii_alphanumeric())
+    k >= hex_start + 4 && (k == bytes.len() || bytes[k] == b'E' || !bytes[k].is_ascii_alphanumeric())
 }
 
 pub(crate) fn push_mangled_seg(
@@ -121,9 +120,7 @@ pub(crate) fn parse_v0_ident(
     let len_start = *pos;
     let mut seg_len = 0usize;
     while *pos < bytes.len() && bytes[*pos].is_ascii_digit() {
-        seg_len = seg_len
-            .saturating_mul(10)
-            .saturating_add((bytes[*pos] - b'0') as usize);
+        seg_len = seg_len.saturating_mul(10).saturating_add((bytes[*pos] - b'0') as usize);
         *pos += 1;
     }
     if *pos == len_start {
@@ -204,8 +201,7 @@ pub(crate) fn parse_v0_path(
                 return false;
             }
             *pos += 1;
-            parse_v0_path(text, bytes, pos, buf, seg_map, depth + 1)
-                && parse_v0_ident(text, bytes, pos, buf, seg_map)
+            parse_v0_path(text, bytes, pos, buf, seg_map, depth + 1) && parse_v0_ident(text, bytes, pos, buf, seg_map)
         }
         b'I' => {
             *pos += 1;
@@ -214,8 +210,7 @@ pub(crate) fn parse_v0_path(
             }
             while *pos < bytes.len() && bytes[*pos] != b'E' && !bytes[*pos].is_ascii_whitespace() {
                 let prev = *pos;
-                if !parse_v0_generic_arg(text, bytes, pos, buf, seg_map, depth + 1) || *pos == prev
-                {
+                if !parse_v0_generic_arg(text, bytes, pos, buf, seg_map, depth + 1) || *pos == prev {
                     return false;
                 }
             }
@@ -302,8 +297,7 @@ pub(crate) fn parse_v0_type(
         }
         b'A' => {
             *pos += 1;
-            parse_v0_type(text, bytes, pos, buf, seg_map, depth + 1)
-                && parse_v0_const(bytes, pos, depth + 1)
+            parse_v0_type(text, bytes, pos, buf, seg_map, depth + 1) && parse_v0_const(bytes, pos, depth + 1)
         }
         b'S' | b'P' | b'O' => {
             *pos += 1;
@@ -400,9 +394,7 @@ pub(crate) fn parse_v0_type(
             *pos += 1;
             skip_base62_term(bytes, pos)
         }
-        b'C' | b'M' | b'X' | b'Y' | b'N' | b'I' => {
-            parse_v0_path(text, bytes, pos, buf, seg_map, depth + 1)
-        }
+        b'C' | b'M' | b'X' | b'Y' | b'N' | b'I' => parse_v0_path(text, bytes, pos, buf, seg_map, depth + 1),
         _ => false,
     }
 }
@@ -419,13 +411,7 @@ pub(crate) fn extract_v0_segments(
     while digits < bytes.len() && bytes[digits].is_ascii_digit() {
         digits += 1;
     }
-    if digits > pos
-        && digits < bytes.len()
-        && matches!(
-            bytes[digits],
-            b'C' | b'M' | b'X' | b'Y' | b'N' | b'I' | b'B'
-        )
-    {
+    if digits > pos && digits < bytes.len() && matches!(bytes[digits], b'C' | b'M' | b'X' | b'Y' | b'N' | b'I' | b'B') {
         pos = digits;
     }
     let _ = parse_v0_path(text, bytes, &mut pos, buf, seg_map, 0);
@@ -451,9 +437,7 @@ pub(crate) fn extract_itanium_segments(
         let len_start = *p;
         let mut seg_len = 0usize;
         while *p < bytes.len() && bytes[*p].is_ascii_digit() {
-            seg_len = seg_len
-                .saturating_mul(10)
-                .saturating_add((bytes[*p] - b'0') as usize);
+            seg_len = seg_len.saturating_mul(10).saturating_add((bytes[*p] - b'0') as usize);
             *p += 1;
         }
         if *p == len_start || seg_len == 0 || seg_len > bytes.len() - *p {
@@ -475,10 +459,7 @@ pub(crate) fn extract_itanium_segments(
         }
     }
 
-    if !matches!(
-        bytes[pos],
-        b'N' | b'L' | b'Z' | b'T' | b'I' | b'S' | b'U' | b'F'
-    ) {
+    if !matches!(bytes[pos], b'N' | b'L' | b'Z' | b'T' | b'I' | b'S' | b'U' | b'F') {
         return pos.max(start + 2);
     }
 
@@ -515,9 +496,7 @@ pub(crate) fn extract_itanium_segments(
                     let mut seg_len = 0usize;
                     let mut d = pos;
                     while d < bytes.len() && bytes[d].is_ascii_digit() {
-                        seg_len = seg_len
-                            .saturating_mul(10)
-                            .saturating_add((bytes[d] - b'0') as usize);
+                        seg_len = seg_len.saturating_mul(10).saturating_add((bytes[d] - b'0') as usize);
                         d += 1;
                     }
                     if seg_len > 0 && seg_len <= bytes.len() - d {
@@ -571,9 +550,7 @@ pub(crate) fn extract_itanium_segments(
                     .get(pos)
                     .is_some_and(|b| b.is_ascii_digit() || b.is_ascii_uppercase())
                 {
-                    while pos < bytes.len()
-                        && (bytes[pos].is_ascii_digit() || bytes[pos].is_ascii_uppercase())
-                    {
+                    while pos < bytes.len() && (bytes[pos].is_ascii_digit() || bytes[pos].is_ascii_uppercase()) {
                         pos += 1;
                     }
                     if bytes.get(pos) == Some(&b'_') {
@@ -628,14 +605,8 @@ pub(crate) fn build_mangled_segments_buf(text: &str) -> (String, Vec<(usize, usi
     (buf, seg_map)
 }
 
-pub(crate) fn map_mangled_match(
-    seg_map: &[(usize, usize, usize)],
-    s: usize,
-    e: usize,
-) -> Option<(usize, usize)> {
-    let idx = seg_map
-        .partition_point(|&(bs, _, _)| bs <= s)
-        .checked_sub(1)?;
+pub(crate) fn map_mangled_match(seg_map: &[(usize, usize, usize)], s: usize, e: usize) -> Option<(usize, usize)> {
+    let idx = seg_map.partition_point(|&(bs, _, _)| bs <= s).checked_sub(1)?;
     let (bs, be, orig_s) = seg_map[idx];
     if s >= bs && e <= be {
         Some((orig_s + (s - bs), orig_s + (e - bs)))
@@ -661,8 +632,7 @@ pub(crate) fn split_camel_and_hash_with_map(text: &str) -> (String, Vec<usize>) 
                         && bytes.get(idx + 1).is_some_and(u8::is_ascii_lowercase))
                     || (prev.is_ascii_alphabetic()
                         && cur.is_ascii_digit()
-                        && (is_rust_legacy_hash_suffix(bytes, idx)
-                            || is_trailing_digit_run(bytes, idx)))
+                        && (is_rust_legacy_hash_suffix(bytes, idx) || is_trailing_digit_run(bytes, idx)))
             } else {
                 false
             };
@@ -693,8 +663,7 @@ pub(crate) fn split_camel_and_hash_with_map(text: &str) -> (String, Vec<usize>) 
             (Some(p), Some(c), _)
                 if p.is_ascii_alphabetic()
                     && c.is_ascii_digit()
-                    && (is_rust_legacy_hash_suffix(bytes, idx)
-                        || is_trailing_digit_run(bytes, idx)) =>
+                    && (is_rust_legacy_hash_suffix(bytes, idx) || is_trailing_digit_run(bytes, idx)) =>
             {
                 true
             }
@@ -733,8 +702,7 @@ pub(crate) fn split_binary_boundaries_with_map(text: &str) -> (String, Vec<usize
                     || (prev.is_ascii_digit() && cur.is_ascii_uppercase())
                     || (prev.is_ascii_alphabetic()
                         && cur.is_ascii_digit()
-                        && (is_rust_legacy_hash_suffix(bytes, idx)
-                            || is_trailing_digit_run(bytes, idx)))
+                        && (is_rust_legacy_hash_suffix(bytes, idx) || is_trailing_digit_run(bytes, idx)))
             } else {
                 false
             };
@@ -766,8 +734,7 @@ pub(crate) fn split_binary_boundaries_with_map(text: &str) -> (String, Vec<usize
             (Some(p), Some(c), _)
                 if p.is_ascii_alphabetic()
                     && c.is_ascii_digit()
-                    && (is_rust_legacy_hash_suffix(bytes, idx)
-                        || is_trailing_digit_run(bytes, idx)) =>
+                    && (is_rust_legacy_hash_suffix(bytes, idx) || is_trailing_digit_run(bytes, idx)) =>
             {
                 true
             }
@@ -822,9 +789,7 @@ pub(crate) fn split_camel_and_trailing_digits_with_map(text: &str) -> (String, V
                 true
             }
             (Some(p), Some(c), _)
-                if p.is_ascii_alphabetic()
-                    && c.is_ascii_digit()
-                    && is_trailing_digit_run(bytes, idx) =>
+                if p.is_ascii_alphabetic() && c.is_ascii_digit() && is_trailing_digit_run(bytes, idx) =>
             {
                 true
             }
@@ -858,13 +823,7 @@ pub(crate) fn expand_ident_around(text: &str, m_start: usize, m_end: usize) -> &
     &text[s..e]
 }
 
-pub(crate) fn should_skip_benign_match(
-    rule_id: &str,
-    text: &str,
-    m_start: usize,
-    m_end: usize,
-    matched: &str,
-) -> bool {
+pub(crate) fn should_skip_benign_match(rule_id: &str, text: &str, m_start: usize, m_end: usize, matched: &str) -> bool {
     let norm: String = matched
         .chars()
         .filter(|c| c.is_ascii_alphanumeric())
@@ -920,31 +879,29 @@ pub(crate) fn should_skip_benign_match(
             "dispatchsyskey",
         ];
         let is_exact_ui_syskey = UI_SYSKEY_EXACT.contains(&full_ident.as_str());
-        let is_mangled_ui_syskey = (orig_ident.starts_with("_R") || orig_ident.starts_with("_Z"))
-            && {
-                let (mbuf, _) = build_mangled_segments_buf(orig_ident);
-                let has_winsafe_traits = mbuf.split_whitespace().any(|s| s == "winsafe")
-                    && mbuf.split_whitespace().any(|s| s == "traits");
-                let from_gui_crate = mbuf.split_whitespace().any(|s| {
-                    let sl = s.to_ascii_lowercase();
-                    sl == "winsafe"
-                        || sl.ends_with("_win32")
-                        || sl.ends_with("-win32")
-                        || sl.starts_with("winctl2rust")
-                        || sl.starts_with("guap_gui")
-                });
-                from_gui_crate
-                    && !mbuf.is_empty()
-                    && mbuf
-                        .split_whitespace()
-                        .any(|seg| UI_SYSKEY_EXACT.contains(&seg.to_ascii_lowercase().as_str()))
-                    && !mbuf.split_whitespace().any(|seg| {
-                        !(has_winsafe_traits
-                            && (seg.eq_ignore_ascii_case("msgsend")
-                                || seg.eq_ignore_ascii_case("msgsendrecv")))
-                            && has_syskey_offensive_context(seg)
-                    })
-            };
+        let is_mangled_ui_syskey = (orig_ident.starts_with("_R") || orig_ident.starts_with("_Z")) && {
+            let (mbuf, _) = build_mangled_segments_buf(orig_ident);
+            let has_winsafe_traits =
+                mbuf.split_whitespace().any(|s| s == "winsafe") && mbuf.split_whitespace().any(|s| s == "traits");
+            let from_gui_crate = mbuf.split_whitespace().any(|s| {
+                let sl = s.to_ascii_lowercase();
+                sl == "winsafe"
+                    || sl.ends_with("_win32")
+                    || sl.ends_with("-win32")
+                    || sl.starts_with("winctl2rust")
+                    || sl.starts_with("guap_gui")
+            });
+            from_gui_crate
+                && !mbuf.is_empty()
+                && mbuf
+                    .split_whitespace()
+                    .any(|seg| UI_SYSKEY_EXACT.contains(&seg.to_ascii_lowercase().as_str()))
+                && !mbuf.split_whitespace().any(|seg| {
+                    !(has_winsafe_traits
+                        && (seg.eq_ignore_ascii_case("msgsend") || seg.eq_ignore_ascii_case("msgsendrecv")))
+                        && has_syskey_offensive_context(seg)
+                })
+        };
         if (is_exact_ui_syskey || is_mangled_ui_syskey)
             && !has_syskey_offensive_context(&full_ident)
             && !has_syskey_offensive_context(text)
@@ -994,8 +951,8 @@ pub(crate) fn has_syskey_offensive_context(text: &str) -> bool {
     };
     let lower = scan_text.to_ascii_lowercase();
     if [
-        "bootkey", "boot_key", "secret", "decrypt", "dump", "steal", "extract", "exfil", "fetch",
-        "retrieve", "grab", "harvest", "leak", "recover", "upload", "transmit", "decode",
+        "bootkey", "boot_key", "secret", "decrypt", "dump", "steal", "extract", "exfil", "fetch", "retrieve", "grab",
+        "harvest", "leak", "recover", "upload", "transmit", "decode",
     ]
     .iter()
     .any(|kw| lower.contains(kw))

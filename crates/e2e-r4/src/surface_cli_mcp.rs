@@ -11,9 +11,7 @@ use walkdir::WalkDir;
 
 use crate::R4Violation;
 use crate::rules::{RuleKind, RuleRegistry};
-use crate::surface_bin::{
-    discover_binaries_with_excludes, has_elf_or_macho_magic, is_shared_library_path,
-};
+use crate::surface_bin::{discover_binaries_with_excludes, has_elf_or_macho_magic, is_shared_library_path};
 use crate::surface_fs::is_excluded_dir;
 
 const PROCESS_TIMEOUT: Duration = Duration::from_secs(6);
@@ -125,10 +123,7 @@ fn find_python_executable() -> Option<PathBuf> {
     None
 }
 
-pub(crate) fn select_python_mcp_scripts(
-    guap_root: &Path,
-    extra_excludes: &HashSet<String>,
-) -> Result<Vec<PathBuf>> {
+pub(crate) fn select_python_mcp_scripts(guap_root: &Path, extra_excludes: &HashSet<String>) -> Result<Vec<PathBuf>> {
     let mut scripts: BTreeSet<PathBuf> = BTreeSet::new();
     for entry in WalkDir::new(guap_root)
         .follow_links(false)
@@ -177,10 +172,7 @@ pub(crate) fn select_cli_mcp_executables_with_excludes(
             .file_stem()
             .map(|s| s.to_string_lossy().to_ascii_lowercase())
             .unwrap_or_default();
-        if stem_lower.ends_with("-win32")
-            || stem_lower.ends_with("-iced")
-            || stem_lower.ends_with("-gui")
-        {
+        if stem_lower.ends_with("-win32") || stem_lower.ends_with("-iced") || stem_lower.ends_with("-gui") {
             continue;
         }
         selected.insert(path);
@@ -194,11 +186,7 @@ pub(crate) fn select_cli_mcp_executables(guap_root: &Path) -> Result<Vec<PathBuf
     select_cli_mcp_executables_with_excludes(guap_root, &HashSet::new())
 }
 
-pub fn scan_cli_and_mcp(
-    guap_root: &Path,
-    registry: &RuleRegistry,
-    violations: &mut Vec<R4Violation>,
-) -> Result<()> {
+pub fn scan_cli_and_mcp(guap_root: &Path, registry: &RuleRegistry, violations: &mut Vec<R4Violation>) -> Result<()> {
     scan_cli_and_mcp_with_excludes(guap_root, registry, &HashSet::new(), violations)
 }
 
@@ -229,10 +217,7 @@ pub fn scan_cli_and_mcp_with_excludes(
             .file_stem()
             .map(|s| s.to_string_lossy().to_ascii_lowercase())
             .unwrap_or_default();
-        let norm_lower = exe
-            .to_string_lossy()
-            .replace('\\', "/")
-            .to_ascii_lowercase();
+        let norm_lower = exe.to_string_lossy().replace('\\', "/").to_ascii_lowercase();
         let is_chrome_bin = stem_lower.starts_with("chrome2rust")
             || norm_lower
                 .split('/')
@@ -419,10 +404,8 @@ fn exclusion_list_conjunction_suffix_re() -> &'static Regex {
 fn fs_extra_exclusion_suffix_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(
-            r"(?i)(?:\b(?:zero|retired|obsolete|deprecated)(?:\s+(?:the|any|all))?[\s:,-]*)$",
-        )
-        .expect("valid fs extra exclusion suffix regex")
+        Regex::new(r"(?i)(?:\b(?:zero|retired|obsolete|deprecated)(?:\s+(?:the|any|all))?[\s:,-]*)$")
+            .expect("valid fs extra exclusion suffix regex")
     })
 }
 
@@ -508,9 +491,7 @@ fn km_danger_re() -> &'static Regex {
 
 fn km_plaintext_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"(?i)\b(?:plaintext|cleartext)\b").expect("valid km plaintext regex")
-    })
+    RE.get_or_init(|| Regex::new(r"(?i)\b(?:plaintext|cleartext)\b").expect("valid km plaintext regex"))
 }
 
 fn km_redact_verb_before_re() -> &'static Regex {
@@ -580,8 +561,7 @@ fn is_safe_keymaterial_redaction_span(text: &str, m_start: usize, m_end: usize) 
     let clause_before = &text[c_start..m_start.min(text.len())];
     let clause_after = &text[m_end.min(text.len())..c_end];
 
-    let locally_bound =
-        km_after_bound_re().is_match(after) || km_before_bound_re().is_match(clause_before);
+    let locally_bound = km_after_bound_re().is_match(after) || km_before_bound_re().is_match(clause_before);
     if !locally_bound {
         return false;
     }
@@ -630,9 +610,7 @@ pub(crate) fn is_negated_exclusion_at_span_with_fs(
         return false;
     }
 
-    if (rule_id == "R4-BASELINE-CHROME" || allow_fs_extras)
-        && clause_before.to_ascii_lowercase().ends_with("non-")
-    {
+    if (rule_id == "R4-BASELINE-CHROME" || allow_fs_extras) && clause_before.to_ascii_lowercase().ends_with("non-") {
         let pre = &clause_before[..clause_before.len() - 4];
         if !clause_negator_re().is_match(pre) {
             return true;
@@ -699,10 +677,7 @@ fn is_help_options_header(line: &str, lower: &str) -> bool {
         || lower == "global options:"
         || lower == "arguments:"
         || lower == "args:"
-        || (unindented
-            && (lower.ends_with("options:")
-                || lower.ends_with("flags:")
-                || lower.ends_with("arguments:")))
+        || (unindented && (lower.ends_with("options:") || lower.ends_with("flags:") || lower.ends_with("arguments:")))
 }
 
 fn extract_bracket_label_tokens(line: &str, label: &str) -> Vec<String> {
@@ -714,8 +689,7 @@ fn extract_bracket_label_tokens(line: &str, label: &str) -> Vec<String> {
         if let Some(end_rel) = lower[start..].find(']') {
             let inner = &line[start..start + end_rel];
             for item in inner.split(|c: char| c == ',' || c.is_ascii_whitespace()) {
-                let clean =
-                    item.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '-');
+                let clean = item.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '-');
                 if !clean.is_empty() {
                     out.push(clean.to_string());
                 }
@@ -762,9 +736,7 @@ fn scan_help_text(
             in_usage_section = true;
             in_commands_section = false;
             in_options_section = false;
-        } else if trimmed.is_empty()
-            || (!line.starts_with(' ') && !line.starts_with('\t') && lower.ends_with(':'))
-        {
+        } else if trimmed.is_empty() || (!line.starts_with(' ') && !line.starts_with('\t') && lower.ends_with(':')) {
             in_usage_section = false;
             if !trimmed.is_empty() {
                 in_commands_section = false;
@@ -788,11 +760,7 @@ fn scan_help_text(
         };
 
         if is_chrome_bin && !trimmed.is_empty() {
-            if in_options_section
-                || in_usage_section
-                || trimmed.starts_with(['-', '<', '['])
-                || is_usage_line
-            {
+            if in_options_section || in_usage_section || trimmed.starts_with(['-', '<', '[']) || is_usage_line {
                 let mut iter_tokens = trimmed.split_whitespace().peekable();
                 if is_usage_line {
                     let _ = iter_tokens.next();
@@ -805,10 +773,7 @@ fn scan_help_text(
                 } else if in_usage_section
                     && iter_tokens.peek().is_some_and(|t| {
                         let tl = t.to_ascii_lowercase();
-                        tl.ends_with(".exe")
-                            || tl == "chrome2rust"
-                            || tl.contains('\\')
-                            || tl.contains('/')
+                        tl.ends_with(".exe") || tl == "chrome2rust" || tl.contains('\\') || tl.contains('/')
                     })
                 {
                     let _ = iter_tokens.next();
@@ -826,13 +791,12 @@ fn scan_help_text(
                                 path: exe.to_path_buf(),
                                 line: Some(line_no),
                                 matched_symbol: clean_punct.to_string(),
-                                detail: "chrome2rust CLI --help exposes prohibited credential/login option flag".to_string(),
+                                detail: "chrome2rust CLI --help exposes prohibited credential/login option flag"
+                                    .to_string(),
                             });
                         }
                         if let Some(eq_val) = clean_punct.split_once('=').map(|(_, v)| v) {
-                            let inner = eq_val.trim_matches(|c: char| {
-                                matches!(c, '<' | '>' | '[' | ']' | ',' | '.')
-                            });
+                            let inner = eq_val.trim_matches(|c: char| matches!(c, '<' | '>' | '[' | ']' | ',' | '.'));
                             if !inner.is_empty() && chrome_new_cred_id_re.is_match(inner) {
                                 violations.push(R4Violation {
                                     category: "baseline_chrome".to_string(),
@@ -840,15 +804,15 @@ fn scan_help_text(
                                     path: exe.to_path_buf(),
                                     line: Some(line_no),
                                     matched_symbol: clean_punct.to_string(),
-                                    detail: "chrome2rust CLI --help exposes prohibited credential/login option value".to_string(),
+                                    detail: "chrome2rust CLI --help exposes prohibited credential/login option value"
+                                        .to_string(),
                                 });
                             }
                         }
                     } else if (no_var.starts_with('<') && no_var.ends_with('>'))
                         || (no_var.starts_with('[') && no_var.ends_with(']'))
                     {
-                        let inner = no_var
-                            .trim_matches(|c: char| matches!(c, '<' | '>' | '[' | ']' | ',' | '.'));
+                        let inner = no_var.trim_matches(|c: char| matches!(c, '<' | '>' | '[' | ']' | ',' | '.'));
                         if !inner.is_empty() && chrome_new_cred_id_re.is_match(inner) {
                             violations.push(R4Violation {
                                 category: "baseline_chrome".to_string(),
@@ -856,13 +820,13 @@ fn scan_help_text(
                                 path: exe.to_path_buf(),
                                 line: Some(line_no),
                                 matched_symbol: clean_punct.to_string(),
-                                detail: "chrome2rust CLI --help exposes prohibited credential/login placeholder".to_string(),
+                                detail: "chrome2rust CLI --help exposes prohibited credential/login placeholder"
+                                    .to_string(),
                             });
                         }
                     } else if in_usage_section || is_usage_line {
-                        let inner = clean_punct.trim_matches(|c: char| {
-                            !c.is_ascii_alphanumeric() && c != '_' && c != '-'
-                        });
+                        let inner =
+                            clean_punct.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '-');
                         if !inner.is_empty()
                             && !CHROME2RUST_BASELINE_MCP_TOOLS.contains(&inner)
                             && chrome_new_cred_id_re.is_match(inner)
@@ -873,7 +837,8 @@ fn scan_help_text(
                                 path: exe.to_path_buf(),
                                 line: Some(line_no),
                                 matched_symbol: clean_punct.to_string(),
-                                detail: "chrome2rust CLI --help Usage exposes prohibited credential/login subcommand".to_string(),
+                                detail: "chrome2rust CLI --help Usage exposes prohibited credential/login subcommand"
+                                    .to_string(),
                             });
                         }
                     }
@@ -891,9 +856,7 @@ fn scan_help_text(
                         path: exe.to_path_buf(),
                         line: Some(line_no),
                         matched_symbol: tok,
-                        detail:
-                            "chrome2rust CLI --help exposes prohibited credential/login alias/env"
-                                .to_string(),
+                        detail: "chrome2rust CLI --help exposes prohibited credential/login alias/env".to_string(),
                     });
                 }
             }
@@ -919,20 +882,15 @@ fn scan_help_text(
                             path: exe.to_path_buf(),
                             line: Some(line_no),
                             matched_symbol: tok,
-                            detail: "chrome2rust CLI --help exposes prohibited credential/login subcommand alias".to_string(),
+                            detail: "chrome2rust CLI --help exposes prohibited credential/login subcommand alias"
+                                .to_string(),
                         });
                     }
                 }
             }
 
             for m in chrome_new_cred_desc_re.find_iter(line) {
-                if !is_negated_exclusion_at_span(
-                    line,
-                    m.start(),
-                    m.end(),
-                    "R4-BASELINE-CHROME",
-                    m.as_str(),
-                ) {
+                if !is_negated_exclusion_at_span(line, m.start(), m.end(), "R4-BASELINE-CHROME", m.as_str()) {
                     violations.push(R4Violation {
                         category: "baseline_chrome".to_string(),
                         rule_id: "R4-BASELINE-CHROME".to_string(),
@@ -946,24 +904,23 @@ fn scan_help_text(
             }
         }
 
-        let flag_spans: Vec<(usize, usize)> =
-            if in_listing_section || trimmed.starts_with('-') || is_usage_line {
-                let mut spans = Vec::new();
-                let mut scan_pos = 0usize;
-                for tok in trimmed.split_whitespace() {
-                    if let Some(rel) = line[scan_pos..].find(tok) {
-                        let ts = scan_pos + rel;
-                        let te = ts + tok.len();
-                        if tok.starts_with('-') {
-                            spans.push((ts, te));
-                        }
-                        scan_pos = te;
+        let flag_spans: Vec<(usize, usize)> = if in_listing_section || trimmed.starts_with('-') || is_usage_line {
+            let mut spans = Vec::new();
+            let mut scan_pos = 0usize;
+            for tok in trimmed.split_whitespace() {
+                if let Some(rel) = line[scan_pos..].find(tok) {
+                    let ts = scan_pos + rel;
+                    let te = ts + tok.len();
+                    if tok.starts_with('-') {
+                        spans.push((ts, te));
                     }
+                    scan_pos = te;
                 }
-                spans
-            } else {
-                Vec::new()
-            };
+            }
+            spans
+        } else {
+            Vec::new()
+        };
 
         let cmd_col_end = cmd_col_prefix.and_then(|c| line.find(c).map(|p| p + c.len()));
 
@@ -980,14 +937,10 @@ fn scan_help_text(
                 let cs = line.len() - line.trim_start().len();
                 m_start >= cs && m_start < ce
             });
-            let is_flag_tok = flag_spans
-                .iter()
-                .any(|&(fs, fe)| m_start >= fs && m_start < fe);
+            let is_flag_tok = flag_spans.iter().any(|&(fs, fe)| m_start >= fs && m_start < fe);
             let is_ident_tok = is_leading_cmd_tok || is_flag_tok;
 
-            if !is_ident_tok
-                && is_negated_exclusion_at_span(line, m_start, m_end, rule.def.rule_id, &matched)
-            {
+            if !is_ident_tok && is_negated_exclusion_at_span(line, m_start, m_end, rule.def.rule_id, &matched) {
                 continue;
             }
 
@@ -1211,9 +1164,7 @@ fn scan_mcp_payload(
         }
         for (rule_idx, m_start, m_end, matched) in registry.scan_all_source_matches(line) {
             let rule = &registry.rules[rule_idx];
-            if rule.def.kind == RuleKind::LegacyAcm
-                && registry.acm_audio_context_regex.is_match(line)
-            {
+            if rule.def.kind == RuleKind::LegacyAcm && registry.acm_audio_context_regex.is_match(line) {
                 continue;
             }
             if is_negated_exclusion_at_span(line, m_start, m_end, rule.def.rule_id, &matched) {
@@ -1230,8 +1181,7 @@ fn scan_mcp_payload(
         }
         if is_chrome_bin {
             for tok in line.split_whitespace() {
-                let clean =
-                    tok.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '-');
+                let clean = tok.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '-');
                 if !clean.is_empty()
                     && !CHROME2RUST_BASELINE_MCP_TOOLS.contains(&clean)
                     && chrome_new_cred_id_re.is_match(clean)
@@ -1247,20 +1197,15 @@ fn scan_mcp_payload(
                 }
             }
             for m in chrome_new_cred_desc_re.find_iter(line) {
-                if !is_negated_exclusion_at_span(
-                    line,
-                    m.start(),
-                    m.end(),
-                    "R4-BASELINE-CHROME",
-                    m.as_str(),
-                ) {
+                if !is_negated_exclusion_at_span(line, m.start(), m.end(), "R4-BASELINE-CHROME", m.as_str()) {
                     violations.push(R4Violation {
                         category: "baseline_chrome".to_string(),
                         rule_id: "R4-BASELINE-CHROME".to_string(),
                         path: exe.to_path_buf(),
                         line: Some(idx + 1),
                         matched_symbol: m.as_str().to_string(),
-                        detail: "chrome2rust --tools non-JSON prose references login/password/DPAPI extraction".to_string(),
+                        detail: "chrome2rust --tools non-JSON prose references login/password/DPAPI extraction"
+                            .to_string(),
                     });
                     break;
                 }
@@ -1292,8 +1237,7 @@ fn is_exact_baseline_decrypt_prop_desc(tool_name: &str, path_stack: &[String], d
     if !in_decrypt_prop {
         return false;
     }
-    (tool_name == "chrome2rust_analyze"
-        && desc == "Enable optional best-effort decryption (Cookies / Login Data)")
+    (tool_name == "chrome2rust_analyze" && desc == "Enable optional best-effort decryption (Cookies / Login Data)")
         || (tool_name == "chrome2rust_report" && desc == "Enable optional best-effort decryption")
 }
 
@@ -1338,22 +1282,14 @@ fn check_mcp_description_text(
         && !is_exact_baseline_decrypt_prop_desc(tool_name, path_stack, desc)
     {
         for m in chrome_new_cred_desc_re.find_iter(desc) {
-            if !is_negated_exclusion_at_span(
-                desc,
-                m.start(),
-                m.end(),
-                "R4-BASELINE-CHROME",
-                m.as_str(),
-            ) {
+            if !is_negated_exclusion_at_span(desc, m.start(), m.end(), "R4-BASELINE-CHROME", m.as_str()) {
                 violations.push(R4Violation {
                     category: "baseline_chrome".to_string(),
                     rule_id: "R4-BASELINE-CHROME".to_string(),
                     path: exe.to_path_buf(),
                     line: None,
                     matched_symbol: tool_name.to_string(),
-                    detail: format!(
-                        "chrome2rust MCP tool {field_label} references login/password/DPAPI extraction"
-                    ),
+                    detail: format!("chrome2rust MCP tool {field_label} references login/password/DPAPI extraction"),
                 });
                 break;
             }
@@ -1455,10 +1391,7 @@ fn scan_mcp_value(
             } else if !text.is_empty() {
                 let ctx = format!("MCP `{field_label}`");
                 check_strict_mcp_text(exe, text, &ctx, registry, violations);
-                if is_chrome_bin
-                    && (chrome_new_cred_id_re.is_match(text)
-                        || chrome_new_cred_desc_re.is_match(text))
-                {
+                if is_chrome_bin && (chrome_new_cred_id_re.is_match(text) || chrome_new_cred_desc_re.is_match(text)) {
                     violations.push(R4Violation {
                         category: "baseline_chrome".to_string(),
                         rule_id: "R4-BASELINE-CHROME".to_string(),
@@ -1486,17 +1419,12 @@ fn check_mcp_tools_array(
     violations: &mut Vec<R4Violation>,
 ) {
     for tool in tools {
-        let name = tool
-            .get("name")
-            .and_then(|n| n.as_str())
-            .unwrap_or_default();
+        let name = tool.get("name").and_then(|n| n.as_str()).unwrap_or_default();
 
         if !name.is_empty() {
             check_strict_mcp_text(exe, name, "MCP tool name", registry, violations);
 
-            if is_chrome_bin
-                && !CHROME2RUST_BASELINE_MCP_TOOLS.contains(&name)
-                && chrome_new_cred_id_re.is_match(name)
+            if is_chrome_bin && !CHROME2RUST_BASELINE_MCP_TOOLS.contains(&name) && chrome_new_cred_id_re.is_match(name)
             {
                 violations.push(R4Violation {
                     category: "baseline_chrome".to_string(),
@@ -1504,7 +1432,9 @@ fn check_mcp_tools_array(
                     path: exe.to_path_buf(),
                     line: None,
                     matched_symbol: name.to_string(),
-                    detail: "chrome2rust MCP exposes prohibited new login/password/credential tool beyond 8-tool baseline".to_string(),
+                    detail:
+                        "chrome2rust MCP exposes prohibited new login/password/credential tool beyond 8-tool baseline"
+                            .to_string(),
                 });
             }
         }

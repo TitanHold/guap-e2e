@@ -1,16 +1,16 @@
 use std::sync::{Arc, Mutex};
 
 use guap_mcp::{
-    ActionCommand, ActionRiskLevel, JsonRpcError, McpServerRegistry, McpToolError, PolicyMode,
-    RollbackSnapshot, RollbackStore, validate_against_schema,
+    ActionCommand, ActionRiskLevel, JsonRpcError, McpServerRegistry, McpToolError, PolicyMode, RollbackSnapshot,
+    RollbackStore, validate_against_schema,
 };
 use guap_table::shell::{
-    ApprovalCardViewModel, ApprovalStatus, GuapShellAction, GuapShellMode, GuapShellState,
-    RollbackContract, SuiteWorkbenchHost, UiPolicyPosture,
+    ApprovalCardViewModel, ApprovalStatus, GuapShellAction, GuapShellMode, GuapShellState, RollbackContract,
+    SuiteWorkbenchHost, UiPolicyPosture,
 };
 use guap_table::{
-    CellValue, ColumnDef, ColumnType, GuapQuery, InMemoryTableProvider, Row, TableData, TableError,
-    TableProvider, TableQuery, TableSchema, TableSnapshot, TargetEnvironment,
+    CellValue, ColumnDef, ColumnType, GuapQuery, InMemoryTableProvider, Row, TableData, TableError, TableProvider,
+    TableQuery, TableSchema, TableSnapshot, TargetEnvironment,
 };
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -134,10 +134,10 @@ fn validate_against_schema_covers_full_subset_matrix() {
     for bad in [
         json!({}),
         json!({ "name": null }),
-        json!({ "name": "é" }),     // 1 Unicode char (< minLength 2)
-        json!({ "name": "abcde" }), // 5 chars (> maxLength 4)
+        json!({ "name": "é" }),                // 1 Unicode char (< minLength 2)
+        json!({ "name": "abcde" }),            // 5 chars (> maxLength 4)
         json!({ "name": "ok", "count": 1.0 }), // float literal rejected for integer
-        json!({ "name": "ok", "count": -6 }), // < minimum
+        json!({ "name": "ok", "count": -6 }),  // < minimum
         json!({ "name": "ok", "count": 9_007_199_254_740_994i64 }), // > maximum (tests exact integer comparison!)
         json!({ "name": "ok", "weight": 0.4 }),
         json!({ "name": "ok", "kind": "turbo" }),
@@ -175,10 +175,7 @@ fn mcp_registry_enforces_32003_precedence_and_guap_rollback_contract() {
             "params": {}
         }))
         .unwrap();
-    assert_eq!(
-        init["result"]["capabilities"]["experimental"]["guapRollback"],
-        true
-    );
+    assert_eq!(init["result"]["capabilities"]["experimental"]["guapRollback"], true);
 
     // ReadOnlyOnly returns -32003 BEFORE -32602 for both tools/call and guap/rollback
     let ro_call = reg
@@ -224,8 +221,7 @@ fn mcp_registry_enforces_32003_precedence_and_guap_rollback_contract() {
     assert_eq!(dry_ok["result"]["isError"], false);
 
     // guap/rollback under DryRunOnly: non-restorable -> -32602, dry_run=false -> -32003, dry_run=true -> Ok
-    let non_rest =
-        RollbackSnapshot::non_restorable("probe_service_restart", "Spooler", json!({}), "n/a");
+    let non_rest = RollbackSnapshot::non_restorable("probe_service_restart", "Spooler", json!({}), "n/a");
     let non_rest_resp = reg
         .handle_jsonrpc_request(&json!({
             "jsonrpc": "2.0",
@@ -276,10 +272,7 @@ fn mcp_registry_enforces_32003_precedence_and_guap_rollback_contract() {
             "params": { "snapshot": snap, "dry_run": false }
         }))
         .unwrap();
-    assert_eq!(
-        live_unconfirmed["error"]["code"],
-        JsonRpcError::POLICY_DENIED
-    );
+    assert_eq!(live_unconfirmed["error"]["code"], JsonRpcError::POLICY_DENIED);
 
     let live_confirmed = reg
         .handle_jsonrpc_request(&json!({
@@ -290,16 +283,10 @@ fn mcp_registry_enforces_32003_precedence_and_guap_rollback_contract() {
         }))
         .unwrap();
     assert_eq!(live_confirmed["result"]["isError"], false);
-    assert_eq!(
-        live_confirmed["result"]["structuredContent"]["rolled_back"],
-        true
-    );
+    assert_eq!(live_confirmed["result"]["structuredContent"]["rolled_back"], true);
     assert_eq!(
         calls.lock().unwrap().as_slice(),
-        &[
-            ("rb-e2e-1".to_string(), true),
-            ("rb-e2e-1".to_string(), false)
-        ]
+        &[("rb-e2e-1".to_string(), true), ("rb-e2e-1".to_string(), false)]
     );
 
     // RollbackStore roundtrip
@@ -337,11 +324,7 @@ impl SuiteWorkbenchHost for DefaultHooksHost {
         Ok(TableSnapshot {
             tool_id: tool_id.to_string(),
             data: TableData {
-                schema: TableSchema::new(
-                    tool_id,
-                    "t",
-                    vec![ColumnDef::new("id", "ID", ColumnType::Text)],
-                ),
+                schema: TableSchema::new(tool_id, "t", vec![ColumnDef::new("id", "ID", ColumnType::Text)]),
                 rows: vec![Row::new(1, vec![guap_table::CellValue::Text("a".into())])],
                 total_rows: 1,
             },
@@ -350,27 +333,15 @@ impl SuiteWorkbenchHost for DefaultHooksHost {
         })
     }
 
-    fn build_cli_preview(
-        &self,
-        tool_id: &str,
-        _query: &GuapQuery,
-        _target: &TargetEnvironment,
-    ) -> String {
+    fn build_cli_preview(&self, tool_id: &str, _query: &GuapQuery, _target: &TargetEnvironment) -> String {
         tool_id.to_string()
     }
 
-    fn parse_cli_into_state(
-        &mut self,
-        _raw_cli: &str,
-    ) -> Result<(String, GuapQuery, Vec<String>), String> {
+    fn parse_cli_into_state(&mut self, _raw_cli: &str) -> Result<(String, GuapQuery, Vec<String>), String> {
         Ok(("t".into(), GuapQuery::new(), Vec::new()))
     }
 
-    fn stage_mutating_action(
-        &self,
-        tool_id: &str,
-        args_json: &str,
-    ) -> Result<ApprovalCardViewModel, String> {
+    fn stage_mutating_action(&self, tool_id: &str, args_json: &str) -> Result<ApprovalCardViewModel, String> {
         Ok(ApprovalCardViewModel {
             card_id: "card-1".to_string(),
             suite: "e2e".to_string(),
@@ -416,9 +387,7 @@ fn suite_workbench_host_default_hooks_and_shell_undo_guards() {
     });
 
     // Undo under DryRunOnly must refuse and keep Executed status
-    shell.dispatch(GuapShellAction::SetPolicyPosture(
-        UiPolicyPosture::DryRunOnly,
-    ));
+    shell.dispatch(GuapShellAction::SetPolicyPosture(UiPolicyPosture::DryRunOnly));
     shell.dispatch(GuapShellAction::UndoExecutedCard {
         card_id: "card-1".to_string(),
     });
@@ -426,17 +395,10 @@ fn suite_workbench_host_default_hooks_and_shell_undo_guards() {
         shell.approval_cards[0].status,
         ApprovalStatus::Executed { can_undo: true, .. }
     ));
-    assert!(
-        shell
-            .status_banner
-            .as_deref()
-            .is_some_and(|s| s.contains("-32003"))
-    );
+    assert!(shell.status_banner.as_deref().is_some_and(|s| s.contains("-32003")));
 
     // Undo under AllowMutating transitions Executed -> RolledBack
-    shell.dispatch(GuapShellAction::SetPolicyPosture(
-        UiPolicyPosture::AllowMutating,
-    ));
+    shell.dispatch(GuapShellAction::SetPolicyPosture(UiPolicyPosture::AllowMutating));
     shell.dispatch(GuapShellAction::UndoExecutedCard {
         card_id: "card-1".to_string(),
     });
@@ -512,10 +474,7 @@ fn table_provider_schema_parity_and_32003_precedence() {
         .handle_jsonrpc_request(&json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }))
         .unwrap();
     let tools = list_resp["result"]["tools"].as_array().unwrap();
-    let ro_tool = tools
-        .iter()
-        .find(|t| t["name"] == "ro_probe_table")
-        .unwrap();
+    let ro_tool = tools.iter().find(|t| t["name"] == "ro_probe_table").unwrap();
     assert_eq!(
         ro_tool["inputSchema"]["properties"]["sort"]["type"],
         json!(["string", "array"])
@@ -532,8 +491,7 @@ fn table_provider_schema_parity_and_32003_precedence() {
         }))
         .unwrap();
     assert_eq!(str_sort["result"]["isError"], json!(false));
-    let str_payload: Value =
-        serde_json::from_str(str_sort["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    let str_payload: Value = serde_json::from_str(str_sort["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
     assert_eq!(str_payload["rows"][0]["pid"], json!(20));
 
     let arr_sort = reg
@@ -548,8 +506,7 @@ fn table_provider_schema_parity_and_32003_precedence() {
         }))
         .unwrap();
     assert_eq!(arr_sort["result"]["isError"], json!(false));
-    let arr_payload: Value =
-        serde_json::from_str(arr_sort["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    let arr_payload: Value = serde_json::from_str(arr_sort["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
     assert_eq!(arr_payload["rows"][0]["pid"], json!(20));
 
     // 3. Invalid payloads return -32602
@@ -593,10 +550,7 @@ fn table_provider_schema_parity_and_32003_precedence() {
             "params": { "name": "mutating_probe_table", "arguments": { "bogus": 1 } }
         }))
         .unwrap();
-    assert_eq!(
-        mut_dry_only["error"]["code"],
-        json!(JsonRpcError::POLICY_DENIED)
-    );
+    assert_eq!(mut_dry_only["error"]["code"], json!(JsonRpcError::POLICY_DENIED));
 
     reg.set_policy(PolicyMode::AllowMutating);
     let mut_confirmed_bogus = reg
