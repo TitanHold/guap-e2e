@@ -1,11 +1,7 @@
 use super::*;
 
 impl RustAstIndex {
-    pub(super) fn is_binding_used_safely_in_keymaterial_tests(
-        &self,
-        lit_start: usize,
-        lit_end: usize,
-    ) -> bool {
+    pub(super) fn is_binding_used_safely_in_keymaterial_tests(&self, lit_start: usize, lit_end: usize) -> bool {
         let Some(b) = self
             .bindings
             .iter()
@@ -54,9 +50,10 @@ impl RustAstIndex {
         lit_end: usize,
         rule_id: &str,
     ) -> bool {
-        let in_neg_assert_macro = self.macro_calls.iter().any(|m| {
-            m.is_negative_assert && !m.has_sink && lit_start >= m.span.0 && lit_end <= m.span.1
-        });
+        let in_neg_assert_macro = self
+            .macro_calls
+            .iter()
+            .any(|m| m.is_negative_assert && !m.has_sink && lit_start >= m.span.0 && lit_end <= m.span.1);
         if in_neg_assert_macro {
             if rule_id == "R4-API-CRED-05" {
                 return self.fns[fn_id].callees.iter().any(|c| {
@@ -65,12 +62,10 @@ impl RustAstIndex {
                         || c.starts_with("parse_wlan")
                         || c.starts_with("set_connection_mode")
                         || c == "render_report"
-                }) || self.macro_calls.iter().any(|m| {
-                    m.is_negative_assert
-                        && lit_start >= m.span.0
-                        && lit_end <= m.span.1
-                        && !m.has_sink
-                });
+                }) || self
+                    .macro_calls
+                    .iter()
+                    .any(|m| m.is_negative_assert && lit_start >= m.span.0 && lit_end <= m.span.1 && !m.has_sink);
             }
             return true;
         }
@@ -95,9 +90,11 @@ impl RustAstIndex {
         lit_end: usize,
         rule_id: &str,
     ) -> bool {
-        let Some(b) = self.bindings.iter().find(|b| {
-            b.fn_id == Some(fn_id) && lit_start >= b.init_span.0 && lit_end <= b.init_span.1
-        }) else {
+        let Some(b) = self
+            .bindings
+            .iter()
+            .find(|b| b.fn_id == Some(fn_id) && lit_start >= b.init_span.0 && lit_end <= b.init_span.1)
+        else {
             return false;
         };
         if b.ident.starts_with('_') {
@@ -114,12 +111,7 @@ impl RustAstIndex {
             if pos >= b.decl_span.0 && pos <= b.decl_span.1 {
                 continue;
             }
-            if self.is_lit_in_safe_assertion_or_rejection_stmt(
-                fn_id,
-                pos,
-                pos + b.ident.len(),
-                rule_id,
-            ) {
+            if self.is_lit_in_safe_assertion_or_rejection_stmt(fn_id, pos, pos + b.ident.len(), rule_id) {
                 saw_safe_use = true;
                 continue;
             }
@@ -138,20 +130,12 @@ impl RustAstIndex {
         saw_safe_use
     }
 
-    pub(super) fn is_denylist_binding_safe(
-        &self,
-        lit_start: usize,
-        lit_end: usize,
-        in_test: bool,
-    ) -> bool {
+    pub(super) fn is_denylist_binding_safe(&self, lit_start: usize, lit_end: usize, in_test: bool) -> bool {
         let Some(root_b) = self
             .bindings
             .iter()
             .filter(|b| {
-                b.is_array_or_vec
-                    && b.is_denylist_name
-                    && lit_start >= b.init_span.0
-                    && lit_end <= b.init_span.1
+                b.is_array_or_vec && b.is_denylist_name && lit_start >= b.init_span.0 && lit_end <= b.init_span.1
             })
             .min_by_key(|b| b.init_span.1 - b.init_span.0)
         else {
@@ -173,9 +157,8 @@ impl RustAstIndex {
                 }
                 let references_tracked = current_names.iter().any(|name| {
                     self.ident_uses.get(name).is_some_and(|uses| {
-                        uses.iter().any(|&(pos, fid)| {
-                            fid == b.fn_id && pos >= b.init_span.0 && pos <= b.init_span.1
-                        })
+                        uses.iter()
+                            .any(|&(pos, fid)| fid == b.fn_id && pos >= b.init_span.0 && pos <= b.init_span.1)
                     })
                 });
                 if references_tracked {
@@ -208,10 +191,7 @@ impl RustAstIndex {
                 let in_tracked_alias_init = tracked.iter().any(|(_, afid, adecl)| {
                     *afid == u_fid
                         && self.bindings.iter().any(|b| {
-                            b.fn_id == *afid
-                                && b.decl_span == *adecl
-                                && pos >= b.init_span.0
-                                && pos <= b.init_span.1
+                            b.fn_id == *afid && b.decl_span == *adecl && pos >= b.init_span.0 && pos <= b.init_span.1
                         })
                 });
                 if in_tracked_alias_init {
@@ -225,8 +205,7 @@ impl RustAstIndex {
                 if f.has_exec_sink || f.has_io_sink {
                     return false;
                 }
-                let fn_stmts: Vec<&StmtEntry> =
-                    self.stmts.iter().filter(|s| s.fn_id == Some(fid)).collect();
+                let fn_stmts: Vec<&StmtEntry> = self.stmts.iter().filter(|s| s.fn_id == Some(fid)).collect();
                 let test_asserts_violations_for_fn = in_test
                     && self.in_test_context(f.span.0)
                     && self.fns.iter().any(|tf| {
@@ -237,9 +216,7 @@ impl RustAstIndex {
                             && self.stmts.iter().any(|ts| {
                                 ts.fn_id == Some(tf.id)
                                     && (ts.text_compact.contains("violations.is_empty()")
-                                        || ts
-                                            .text_compact
-                                            .contains("assert!(violations.is_empty()")
+                                        || ts.text_compact.contains("assert!(violations.is_empty()")
                                         || ts.text_compact.contains("assert_eq!(violations"))
                             })
                     });
@@ -250,12 +227,10 @@ impl RustAstIndex {
                             || s.text_compact.contains("assert!(violations")
                             || s.text_compact.contains("assert_eq!(violations")
                             || s.text_compact.contains("assert_r4_clean")
-                            || (test_asserts_violations_for_fn
-                                && s.text_compact.contains("violations.push("))
+                            || (test_asserts_violations_for_fn && s.text_compact.contains("violations.push("))
                     } else {
                         s.is_runtime_rejection
-                            || (test_asserts_violations_for_fn
-                                && s.text_compact.contains("violations.push("))
+                            || (test_asserts_violations_for_fn && s.text_compact.contains("violations.push("))
                     }
                 }) || (in_test
                     && self.in_test_context(f.span.0)

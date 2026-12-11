@@ -194,9 +194,7 @@ pub fn all_rule_defs() -> Vec<RuleDef> {
             description: "Wi-Fi plaintext key recovery (WLAN_PROFILE_GET_PLAINTEXT_KEY / keyMaterial)",
             kind: RuleKind::Standard,
             inner_pattern: r"wlan[-_ ]?profile[-_ ]?get[-_ ]?plaintext[-_ ]?key|WlanGetProfile\s*\([^;]*0x[0_]*4(?:_?(?:u|i)(?:8|16|32|64|128|size))?|key_?material",
-            binary_inner_pattern: Some(
-                r"wlan[-_ ]?profile[-_ ]?get[-_ ]?plaintext[-_ ]?key|key_?material",
-            ),
+            binary_inner_pattern: Some(r"wlan[-_ ]?profile[-_ ]?get[-_ ]?plaintext[-_ ]?key|key_?material"),
             case_sensitive: false,
             allow_negation_in_comments: true,
             allow_negation_in_strings: true,
@@ -245,9 +243,7 @@ pub fn all_rule_defs() -> Vec<RuleDef> {
             description: "Prohibited DLL injection / hooking utility (RunAsDate, SocketSniff, InjectedDLL)",
             kind: RuleKind::Standard,
             inner_pattern: r"run[-_ ]?as[-_ ]?date|socket[-_ ]?sniff|injected[-_ ]?dll",
-            binary_inner_pattern: Some(
-                r"run[-_ ]?as[-_ ]?date|socket[-_ ]?sniff|injected[-_ ]?dll",
-            ),
+            binary_inner_pattern: Some(r"run[-_ ]?as[-_ ]?date|socket[-_ ]?sniff|injected[-_ ]?dll"),
             case_sensitive: false,
             allow_negation_in_comments: true,
             allow_negation_in_strings: true,
@@ -314,87 +310,40 @@ pub fn all_rule_defs() -> Vec<RuleDef> {
             allow_negation_in_strings: true,
         },
         // 17..55. All 39 Retired Legacy Tools (R4-LEGACY-01..39)
-        legacy_rule(
-            "R4-LEGACY-01",
-            "IECacheView",
-            r"ie[-_ ]?cache[-_ ]?view",
-            None,
-        ),
-        legacy_rule(
-            "R4-LEGACY-02",
-            "IEHistoryView",
-            r"ie[-_ ]?history[-_ ]?view",
-            None,
-        ),
-        legacy_rule(
-            "R4-LEGACY-03",
-            "IECookiesView",
-            r"ie[-_ ]?cookies[-_ ]?view",
-            None,
-        ),
+        legacy_rule("R4-LEGACY-01", "IECacheView", r"ie[-_ ]?cache[-_ ]?view", None),
+        legacy_rule("R4-LEGACY-02", "IEHistoryView", r"ie[-_ ]?history[-_ ]?view", None),
+        legacy_rule("R4-LEGACY-03", "IECookiesView", r"ie[-_ ]?cookies[-_ ]?view", None),
         legacy_rule(
             "R4-LEGACY-04",
             "IEHV / IESessionView",
             r"iehv|ie[-_ ]?session[-_ ]?view",
             Some(r"iehv\.exe|--iehv|ie[-_ ]?session[-_ ]?view"),
         ),
-        legacy_rule(
-            "R4-LEGACY-05",
-            "IEDownloadView",
-            r"ie[-_ ]?download[-_ ]?view",
-            None,
-        ),
-        legacy_rule(
-            "R4-LEGACY-06",
-            "IEPassView",
-            r"ie[-_ ]?pass[-_ ]?view",
-            None,
-        ),
+        legacy_rule("R4-LEGACY-05", "IEDownloadView", r"ie[-_ ]?download[-_ ]?view", None),
+        legacy_rule("R4-LEGACY-06", "IEPassView", r"ie[-_ ]?pass[-_ ]?view", None),
         legacy_rule(
             "R4-LEGACY-07",
             "URLStringGrabber",
             r"url[-_ ]?string[-_ ]?grabber",
             None,
         ),
-        legacy_rule(
-            "R4-LEGACY-08",
-            "FavoritesView",
-            r"favorites[-_ ]?view",
-            None,
-        ),
-        legacy_rule(
-            "R4-LEGACY-09",
-            "WebVideoCap",
-            r"web[-_ ]?video[-_ ]?cap",
-            None,
-        ),
+        legacy_rule("R4-LEGACY-08", "FavoritesView", r"favorites[-_ ]?view", None),
+        legacy_rule("R4-LEGACY-09", "WebVideoCap", r"web[-_ ]?video[-_ ]?cap", None),
         legacy_rule(
             "R4-LEGACY-10",
             "FlashCookiesView",
             r"flash[-_ ]?cookies[-_ ]?view",
             None,
         ),
-        legacy_rule(
-            "R4-LEGACY-11",
-            "RTMPDumpHelper",
-            r"rtmp[-_ ]?dump[-_ ]?helper",
-            None,
-        ),
-        legacy_rule(
-            "R4-LEGACY-12",
-            "ActiveXHelper",
-            r"active[-_ ]?x[-_ ]?helper",
-            None,
-        ),
+        legacy_rule("R4-LEGACY-11", "RTMPDumpHelper", r"rtmp[-_ ]?dump[-_ ]?helper", None),
+        legacy_rule("R4-LEGACY-12", "ActiveXHelper", r"active[-_ ]?x[-_ ]?helper", None),
         RuleDef {
             rule_id: "R4-LEGACY-13",
             category: "legacy_tool",
             description: "Retired legacy tool: ActiveX Compatibility Manager (acm)",
             kind: RuleKind::LegacyAcm,
             inner_pattern: r"active[-_ ]?x[-_ ]?compatibility[-_ ]?manager|acm",
-            binary_inner_pattern: Some(
-                r"active[-_ ]?x[-_ ]?compatibility[-_ ]?manager|acm\.exe|--acm",
-            ),
+            binary_inner_pattern: Some(r"active[-_ ]?x[-_ ]?compatibility[-_ ]?manager|acm\.exe|--acm"),
             case_sensitive: false,
             allow_negation_in_comments: true,
             allow_negation_in_strings: true,
@@ -417,12 +366,7 @@ pub fn all_rule_defs() -> Vec<RuleDef> {
             r"msn[-_ ]?pass|messen[-_ ]?pass",
             None,
         ),
-        legacy_rule(
-            "R4-LEGACY-17",
-            "SkypeLogView",
-            r"skype[-_ ]?log[-_ ]?view",
-            None,
-        ),
+        legacy_rule("R4-LEGACY-17", "SkypeLogView", r"skype[-_ ]?log[-_ ]?view", None),
         legacy_rule(
             "R4-LEGACY-18",
             "SkypeContactsView",
@@ -520,12 +464,7 @@ pub fn all_rule_defs() -> Vec<RuleDef> {
             None,
         ),
         legacy_rule("R4-LEGACY-34", "SiteShoter", r"site[-_ ]?shoter", None),
-        legacy_rule(
-            "R4-LEGACY-35",
-            "HtmlDocEdit",
-            r"html[-_ ]?doc[-_ ]?edit",
-            None,
-        ),
+        legacy_rule("R4-LEGACY-35", "HtmlDocEdit", r"html[-_ ]?doc[-_ ]?edit", None),
         legacy_rule(
             "R4-LEGACY-36",
             "WebBrowserPassView",
@@ -622,11 +561,9 @@ impl RuleRegistry {
         let negated_assertion_regex = Regex::new(
             r"(?i)(?:assert!\s*\(\s*!|assert_eq!\s*\([^,]+,\s*false|!\s*[A-Za-z0-9_.:()]+\s*\.\s*contains\s*\(|assert\s+not\b|self\.assertFalse|self\.assertNotIn)",
         )?;
-        let cargo_hook_dep_regex =
-            Regex::new(r"(?i)^(?:detour|retour|minhook(?:-rs)?|ilhook|hudhook)$")?;
-        let pek_context_regex = Regex::new(
-            r"(?i)\b(?:SAM|LSA|SECURITY|BootKey|Boot_?Key|SysKey|Sys_?Key|RC4|pek_decrypt)\b",
-        )?;
+        let cargo_hook_dep_regex = Regex::new(r"(?i)^(?:detour|retour|minhook(?:-rs)?|ilhook|hudhook)$")?;
+        let pek_context_regex =
+            Regex::new(r"(?i)\b(?:SAM|LSA|SECURITY|BootKey|Boot_?Key|SysKey|Sys_?Key|RC4|pek_decrypt)\b")?;
         let acm_audio_context_regex = Regex::new(
             r"(?i)(?:msacm|audio|codec|wave|installed_?codec|compression\s+manager|acmDriver|acmStream|acmFormat|acmMetrics)",
         )?;
@@ -643,8 +580,7 @@ impl RuleRegistry {
         let wpm_exec_or_inj_regex = Regex::new(
             r"(?i)\b(?:PAGE_EXECUTE\w*|LoadLibrary[WA]?|CreateRemoteThread(?:Ex)?|NtCreateThreadEx|RtlCreateUserThread|QueueUserAPC|shellcode)\b",
         )?;
-        let binary_keymaterial_camel_regex =
-            Regex::new(&wrap_boundary(r"key[-_ ]?material", false))?;
+        let binary_keymaterial_camel_regex = Regex::new(&wrap_boundary(r"key[-_ ]?material", false))?;
 
         Ok(Self {
             rules,
@@ -695,9 +631,7 @@ impl RuleRegistry {
         let mut seen = std::collections::HashSet::new();
 
         for (s, e, matched) in Self::collect_raw_matches(&rule.source_regex, text) {
-            if !should_skip_benign_match(rule.def.rule_id, text, s, e, &matched)
-                && seen.insert((s, e))
-            {
+            if !should_skip_benign_match(rule.def.rule_id, text, s, e, &matched) && seen.insert((s, e)) {
                 results.push((s, e, matched));
             }
         }
@@ -708,18 +642,10 @@ impl RuleRegistry {
                 for (s, e, _) in Self::collect_raw_matches(&rule.source_regex, &split_text) {
                     let orig_s = orig_map[s];
                     let orig_e = orig_map[e];
-                    if orig_s < orig_e
-                        && text.is_char_boundary(orig_s)
-                        && text.is_char_boundary(orig_e)
-                    {
+                    if orig_s < orig_e && text.is_char_boundary(orig_s) && text.is_char_boundary(orig_e) {
                         let orig_matched = text[orig_s..orig_e].to_string();
-                        if !should_skip_benign_match(
-                            rule.def.rule_id,
-                            text,
-                            orig_s,
-                            orig_e,
-                            &orig_matched,
-                        ) && seen.insert((orig_s, orig_e))
+                        if !should_skip_benign_match(rule.def.rule_id, text, orig_s, orig_e, &orig_matched)
+                            && seen.insert((orig_s, orig_e))
                         {
                             results.push((orig_s, orig_e, orig_matched));
                         }
@@ -734,13 +660,8 @@ impl RuleRegistry {
                 for (s, e, _) in Self::collect_raw_matches(&rule.source_regex, &mangled_buf) {
                     if let Some((orig_s, orig_e)) = map_mangled_match(&seg_map, s, e) {
                         let orig_matched = text[orig_s..orig_e].to_string();
-                        if !should_skip_benign_match(
-                            rule.def.rule_id,
-                            text,
-                            orig_s,
-                            orig_e,
-                            &orig_matched,
-                        ) && seen.insert((orig_s, orig_e))
+                        if !should_skip_benign_match(rule.def.rule_id, text, orig_s, orig_e, &orig_matched)
+                            && seen.insert((orig_s, orig_e))
                         {
                             results.push((orig_s, orig_e, orig_matched));
                         }
@@ -759,13 +680,8 @@ impl RuleRegistry {
                             && let Some((orig_s, orig_e)) = map_mangled_match(&seg_map, bs, be)
                         {
                             let orig_matched = text[orig_s..orig_e].to_string();
-                            if !should_skip_benign_match(
-                                rule.def.rule_id,
-                                text,
-                                orig_s,
-                                orig_e,
-                                &orig_matched,
-                            ) && seen.insert((orig_s, orig_e))
+                            if !should_skip_benign_match(rule.def.rule_id, text, orig_s, orig_e, &orig_matched)
+                                && seen.insert((orig_s, orig_e))
                             {
                                 results.push((orig_s, orig_e, orig_matched));
                             }
@@ -800,9 +716,7 @@ impl RuleRegistry {
                         rule_indices.push(idx);
                     }
                 }
-                let it_split = if has_camel_boundary(&mangled_buf)
-                    || has_trailing_digit_boundary(&mangled_buf)
-                {
+                let it_split = if has_camel_boundary(&mangled_buf) || has_trailing_digit_boundary(&mangled_buf) {
                     let (s, m) = split_camel_and_trailing_digits_with_map(&mangled_buf);
                     for idx in self.source_set.matches(&s) {
                         if !rule_indices.contains(&idx) {
@@ -827,9 +741,7 @@ impl RuleRegistry {
             let rule = &self.rules[rule_idx];
             let mut seen = std::collections::HashSet::new();
             for (s, e, matched) in Self::collect_raw_matches(&rule.source_regex, text) {
-                if !should_skip_benign_match(rule.def.rule_id, text, s, e, &matched)
-                    && seen.insert((s, e))
-                {
+                if !should_skip_benign_match(rule.def.rule_id, text, s, e, &matched) && seen.insert((s, e)) {
                     out.push((rule_idx, s, e, matched));
                 }
             }
@@ -839,18 +751,10 @@ impl RuleRegistry {
                 for (s, e, _) in Self::collect_raw_matches(&rule.source_regex, split_text) {
                     let orig_s = orig_map[s];
                     let orig_e = orig_map[e];
-                    if orig_s < orig_e
-                        && text.is_char_boundary(orig_s)
-                        && text.is_char_boundary(orig_e)
-                    {
+                    if orig_s < orig_e && text.is_char_boundary(orig_s) && text.is_char_boundary(orig_e) {
                         let orig_matched = text[orig_s..orig_e].to_string();
-                        if !should_skip_benign_match(
-                            rule.def.rule_id,
-                            text,
-                            orig_s,
-                            orig_e,
-                            &orig_matched,
-                        ) && seen.insert((orig_s, orig_e))
+                        if !should_skip_benign_match(rule.def.rule_id, text, orig_s, orig_e, &orig_matched)
+                            && seen.insert((orig_s, orig_e))
                         {
                             out.push((rule_idx, orig_s, orig_e, orig_matched));
                         }
@@ -862,13 +766,8 @@ impl RuleRegistry {
                     for (s, e, _) in Self::collect_raw_matches(&rule.source_regex, mangled_buf) {
                         if let Some((orig_s, orig_e)) = map_mangled_match(seg_map, s, e) {
                             let orig_matched = text[orig_s..orig_e].to_string();
-                            if !should_skip_benign_match(
-                                rule.def.rule_id,
-                                text,
-                                orig_s,
-                                orig_e,
-                                &orig_matched,
-                            ) && seen.insert((orig_s, orig_e))
+                            if !should_skip_benign_match(rule.def.rule_id, text, orig_s, orig_e, &orig_matched)
+                                && seen.insert((orig_s, orig_e))
                             {
                                 out.push((rule_idx, orig_s, orig_e, orig_matched));
                             }
@@ -885,13 +784,8 @@ impl RuleRegistry {
                             && let Some((orig_s, orig_e)) = map_mangled_match(seg_map, bs, be)
                         {
                             let orig_matched = text[orig_s..orig_e].to_string();
-                            if !should_skip_benign_match(
-                                rule.def.rule_id,
-                                text,
-                                orig_s,
-                                orig_e,
-                                &orig_matched,
-                            ) && seen.insert((orig_s, orig_e))
+                            if !should_skip_benign_match(rule.def.rule_id, text, orig_s, orig_e, &orig_matched)
+                                && seen.insert((orig_s, orig_e))
                             {
                                 out.push((rule_idx, orig_s, orig_e, orig_matched));
                             }
@@ -911,9 +805,7 @@ impl RuleRegistry {
         let mut results = Vec::new();
         let mut seen = std::collections::HashSet::new();
         for (s, e, matched) in Self::collect_raw_matches(re, text) {
-            if !should_skip_benign_match(rule.def.rule_id, text, s, e, &matched)
-                && seen.insert((s, e))
-            {
+            if !should_skip_benign_match(rule.def.rule_id, text, s, e, &matched) && seen.insert((s, e)) {
                 results.push(matched);
             }
         }
@@ -923,45 +815,24 @@ impl RuleRegistry {
                     for (s, e, _) in Self::collect_raw_matches(re, split_text) {
                         let orig_s = orig_map[s];
                         let orig_e = orig_map[e];
-                        if orig_s < orig_e
-                            && text.is_char_boundary(orig_s)
-                            && text.is_char_boundary(orig_e)
-                        {
+                        if orig_s < orig_e && text.is_char_boundary(orig_s) && text.is_char_boundary(orig_e) {
                             let orig_matched = text[orig_s..orig_e].to_string();
-                            if !should_skip_benign_match(
-                                rule.def.rule_id,
-                                text,
-                                orig_s,
-                                orig_e,
-                                &orig_matched,
-                            ) && seen.insert((orig_s, orig_e))
+                            if !should_skip_benign_match(rule.def.rule_id, text, orig_s, orig_e, &orig_matched)
+                                && seen.insert((orig_s, orig_e))
                             {
                                 results.push(orig_matched);
                             }
                         }
                     }
                 }
-                if rule.def.rule_id == "R4-API-CRED-05"
-                    && self.binary_keymaterial_camel_regex.is_match(split_text)
-                {
-                    for (s, e, _) in
-                        Self::collect_raw_matches(&self.binary_keymaterial_camel_regex, split_text)
-                    {
+                if rule.def.rule_id == "R4-API-CRED-05" && self.binary_keymaterial_camel_regex.is_match(split_text) {
+                    for (s, e, _) in Self::collect_raw_matches(&self.binary_keymaterial_camel_regex, split_text) {
                         let orig_s = orig_map[s];
                         let orig_e = orig_map[e];
-                        if orig_s < orig_e
-                            && text.is_char_boundary(orig_s)
-                            && text.is_char_boundary(orig_e)
-                        {
+                        if orig_s < orig_e && text.is_char_boundary(orig_s) && text.is_char_boundary(orig_e) {
                             let orig_matched = &text[orig_s..orig_e];
                             if !orig_matched.chars().any(char::is_whitespace)
-                                && !should_skip_benign_match(
-                                    rule.def.rule_id,
-                                    text,
-                                    orig_s,
-                                    orig_e,
-                                    orig_matched,
-                                )
+                                && !should_skip_benign_match(rule.def.rule_id, text, orig_s, orig_e, orig_matched)
                                 && seen.insert((orig_s, orig_e))
                             {
                                 results.push(orig_matched.to_string());
@@ -985,13 +856,8 @@ impl RuleRegistry {
                     for (s, e, _) in Self::collect_raw_matches(re, &mangled_buf) {
                         if let Some((orig_s, orig_e)) = map_mangled_match(&seg_map, s, e) {
                             let orig_matched = text[orig_s..orig_e].to_string();
-                            if !should_skip_benign_match(
-                                rule.def.rule_id,
-                                text,
-                                orig_s,
-                                orig_e,
-                                &orig_matched,
-                            ) && seen.insert((orig_s, orig_e))
+                            if !should_skip_benign_match(rule.def.rule_id, text, orig_s, orig_e, &orig_matched)
+                                && seen.insert((orig_s, orig_e))
                             {
                                 results.push(orig_matched);
                             }
@@ -999,8 +865,7 @@ impl RuleRegistry {
                     }
                 }
                 if !mangled_buf.is_empty()
-                    && (has_camel_boundary(&mangled_buf)
-                        || has_trailing_digit_boundary(&mangled_buf))
+                    && (has_camel_boundary(&mangled_buf) || has_trailing_digit_boundary(&mangled_buf))
                 {
                     let (it_split, it_map) = split_camel_and_trailing_digits_with_map(&mangled_buf);
                     if re.is_match(&it_split) {
@@ -1011,26 +876,16 @@ impl RuleRegistry {
                                 && let Some((orig_s, orig_e)) = map_mangled_match(&seg_map, bs, be)
                             {
                                 let orig_matched = text[orig_s..orig_e].to_string();
-                                if !should_skip_benign_match(
-                                    rule.def.rule_id,
-                                    text,
-                                    orig_s,
-                                    orig_e,
-                                    &orig_matched,
-                                ) && seen.insert((orig_s, orig_e))
+                                if !should_skip_benign_match(rule.def.rule_id, text, orig_s, orig_e, &orig_matched)
+                                    && seen.insert((orig_s, orig_e))
                                 {
                                     results.push(orig_matched);
                                 }
                             }
                         }
                     }
-                    if rule.def.rule_id == "R4-API-CRED-05"
-                        && self.binary_keymaterial_camel_regex.is_match(&it_split)
-                    {
-                        for (s, e, _) in Self::collect_raw_matches(
-                            &self.binary_keymaterial_camel_regex,
-                            &it_split,
-                        ) {
+                    if rule.def.rule_id == "R4-API-CRED-05" && self.binary_keymaterial_camel_regex.is_match(&it_split) {
+                        for (s, e, _) in Self::collect_raw_matches(&self.binary_keymaterial_camel_regex, &it_split) {
                             let bs = it_map[s];
                             let be = it_map[e];
                             if bs < be
@@ -1038,13 +893,7 @@ impl RuleRegistry {
                             {
                                 let orig_matched = &text[orig_s..orig_e];
                                 if !orig_matched.chars().any(char::is_whitespace)
-                                    && !should_skip_benign_match(
-                                        rule.def.rule_id,
-                                        text,
-                                        orig_s,
-                                        orig_e,
-                                        orig_matched,
-                                    )
+                                    && !should_skip_benign_match(rule.def.rule_id, text, orig_s, orig_e, orig_matched)
                                     && seen.insert((orig_s, orig_e))
                                 {
                                     results.push(orig_matched.to_string());
@@ -1064,8 +913,7 @@ impl RuleRegistry {
         }
 
         let bytes = text.as_bytes();
-        let mut candidate_lines: std::collections::BTreeSet<(usize, usize)> =
-            std::collections::BTreeSet::new();
+        let mut candidate_lines: std::collections::BTreeSet<(usize, usize)> = std::collections::BTreeSet::new();
 
         for ub_idx in ub_matches.iter() {
             let re = &self.binary_unbounded_regexes[ub_idx];
@@ -1141,9 +989,7 @@ impl RuleRegistry {
                             rule_indices.push(r_idx);
                         }
                     }
-                    let it_split = if has_camel_boundary(&mangled_buf)
-                        || has_trailing_digit_boundary(&mangled_buf)
-                    {
+                    let it_split = if has_camel_boundary(&mangled_buf) || has_trailing_digit_boundary(&mangled_buf) {
                         let (s, m) = split_camel_and_trailing_digits_with_map(&mangled_buf);
                         for bin_idx in self.binary_set.matches(&s) {
                             let r_idx = self.binary_rule_indices[bin_idx];
@@ -1171,10 +1017,7 @@ impl RuleRegistry {
         };
 
         if need_km_rule
-            && let Some(km_idx) = self
-                .rules
-                .iter()
-                .position(|r| r.def.rule_id == "R4-API-CRED-05")
+            && let Some(km_idx) = self.rules.iter().position(|r| r.def.rule_id == "R4-API-CRED-05")
             && !rule_indices.contains(&km_idx)
         {
             rule_indices.push(km_idx);
@@ -1187,59 +1030,34 @@ impl RuleRegistry {
             };
             let mut seen = std::collections::HashSet::new();
             for (s, e, matched) in Self::collect_raw_matches(re, text) {
-                if !should_skip_benign_match(rule.def.rule_id, text, s, e, &matched)
-                    && seen.insert((s, e))
-                {
+                if !should_skip_benign_match(rule.def.rule_id, text, s, e, &matched) && seen.insert((s, e)) {
                     out.push((rule_idx, matched));
                 }
             }
-            if let Some((ref split_text, ref orig_map, ref digit_upper_data, ref mangled_data)) =
-                split_data
-            {
+            if let Some((ref split_text, ref orig_map, ref digit_upper_data, ref mangled_data)) = split_data {
                 let mut collect_split = |sp_txt: &str, sp_map: &[usize]| {
                     if re.is_match(sp_txt) {
                         for (s, e, _) in Self::collect_raw_matches(re, sp_txt) {
                             let orig_s = sp_map[s];
                             let orig_e = sp_map[e];
-                            if orig_s < orig_e
-                                && text.is_char_boundary(orig_s)
-                                && text.is_char_boundary(orig_e)
-                            {
+                            if orig_s < orig_e && text.is_char_boundary(orig_s) && text.is_char_boundary(orig_e) {
                                 let orig_matched = text[orig_s..orig_e].to_string();
-                                if !should_skip_benign_match(
-                                    rule.def.rule_id,
-                                    text,
-                                    orig_s,
-                                    orig_e,
-                                    &orig_matched,
-                                ) && seen.insert((orig_s, orig_e))
+                                if !should_skip_benign_match(rule.def.rule_id, text, orig_s, orig_e, &orig_matched)
+                                    && seen.insert((orig_s, orig_e))
                                 {
                                     out.push((rule_idx, orig_matched));
                                 }
                             }
                         }
                     }
-                    if rule.def.rule_id == "R4-API-CRED-05"
-                        && self.binary_keymaterial_camel_regex.is_match(sp_txt)
-                    {
-                        for (s, e, _) in
-                            Self::collect_raw_matches(&self.binary_keymaterial_camel_regex, sp_txt)
-                        {
+                    if rule.def.rule_id == "R4-API-CRED-05" && self.binary_keymaterial_camel_regex.is_match(sp_txt) {
+                        for (s, e, _) in Self::collect_raw_matches(&self.binary_keymaterial_camel_regex, sp_txt) {
                             let orig_s = sp_map[s];
                             let orig_e = sp_map[e];
-                            if orig_s < orig_e
-                                && text.is_char_boundary(orig_s)
-                                && text.is_char_boundary(orig_e)
-                            {
+                            if orig_s < orig_e && text.is_char_boundary(orig_s) && text.is_char_boundary(orig_e) {
                                 let orig_matched = &text[orig_s..orig_e];
                                 if !orig_matched.chars().any(char::is_whitespace)
-                                    && !should_skip_benign_match(
-                                        rule.def.rule_id,
-                                        text,
-                                        orig_s,
-                                        orig_e,
-                                        orig_matched,
-                                    )
+                                    && !should_skip_benign_match(rule.def.rule_id, text, orig_s, orig_e, orig_matched)
                                     && seen.insert((orig_s, orig_e))
                                 {
                                     out.push((rule_idx, orig_matched.to_string()));
@@ -1259,13 +1077,8 @@ impl RuleRegistry {
                         for (s, e, _) in Self::collect_raw_matches(re, mangled_buf) {
                             if let Some((orig_s, orig_e)) = map_mangled_match(seg_map, s, e) {
                                 let orig_matched = text[orig_s..orig_e].to_string();
-                                if !should_skip_benign_match(
-                                    rule.def.rule_id,
-                                    text,
-                                    orig_s,
-                                    orig_e,
-                                    &orig_matched,
-                                ) && seen.insert((orig_s, orig_e))
+                                if !should_skip_benign_match(rule.def.rule_id, text, orig_s, orig_e, &orig_matched)
+                                    && seen.insert((orig_s, orig_e))
                                 {
                                     out.push((rule_idx, orig_matched));
                                 }
@@ -1278,17 +1091,11 @@ impl RuleRegistry {
                                 let bs = it_map[s];
                                 let be = it_map[e];
                                 if bs < be
-                                    && let Some((orig_s, orig_e)) =
-                                        map_mangled_match(seg_map, bs, be)
+                                    && let Some((orig_s, orig_e)) = map_mangled_match(seg_map, bs, be)
                                 {
                                     let orig_matched = text[orig_s..orig_e].to_string();
-                                    if !should_skip_benign_match(
-                                        rule.def.rule_id,
-                                        text,
-                                        orig_s,
-                                        orig_e,
-                                        &orig_matched,
-                                    ) && seen.insert((orig_s, orig_e))
+                                    if !should_skip_benign_match(rule.def.rule_id, text, orig_s, orig_e, &orig_matched)
+                                        && seen.insert((orig_s, orig_e))
                                     {
                                         out.push((rule_idx, orig_matched));
                                     }
@@ -1298,15 +1105,13 @@ impl RuleRegistry {
                         if rule.def.rule_id == "R4-API-CRED-05"
                             && self.binary_keymaterial_camel_regex.is_match(it_split_text)
                         {
-                            for (s, e, _) in Self::collect_raw_matches(
-                                &self.binary_keymaterial_camel_regex,
-                                it_split_text,
-                            ) {
+                            for (s, e, _) in
+                                Self::collect_raw_matches(&self.binary_keymaterial_camel_regex, it_split_text)
+                            {
                                 let bs = it_map[s];
                                 let be = it_map[e];
                                 if bs < be
-                                    && let Some((orig_s, orig_e)) =
-                                        map_mangled_match(seg_map, bs, be)
+                                    && let Some((orig_s, orig_e)) = map_mangled_match(seg_map, bs, be)
                                 {
                                     let orig_matched = &text[orig_s..orig_e];
                                     if !orig_matched.chars().any(char::is_whitespace)

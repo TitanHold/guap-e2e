@@ -27,11 +27,7 @@ pub struct McpSession {
 }
 
 impl McpSession {
-    pub fn spawn(
-        bin_path: &Path,
-        args: &[&str],
-        env_overrides: &[(&str, &str)],
-    ) -> anyhow::Result<Self> {
+    pub fn spawn(bin_path: &Path, args: &[&str], env_overrides: &[(&str, &str)]) -> anyhow::Result<Self> {
         let mut cmd = Command::new(bin_path);
         cmd.args(args)
             .stdin(Stdio::piped())
@@ -95,10 +91,7 @@ impl McpSession {
         loop {
             let remaining = timeout.saturating_sub(start.elapsed());
             if remaining.is_zero() {
-                bail!(
-                    "timed out waiting for MCP JSON-RPC response after {:?}",
-                    timeout
-                );
+                bail!("timed out waiting for MCP JSON-RPC response after {:?}", timeout);
             }
             let raw = match self.stdout_rx.recv_timeout(remaining) {
                 Ok(Ok(line)) => line,
@@ -180,14 +173,8 @@ impl McpSession {
                 "clientInfo": { "name": "guap-e2e", "version": "0.1.0" }
             }),
         )?;
-        ensure!(
-            resp.get("error").is_none(),
-            "MCP initialize returned error: {}",
-            resp
-        );
-        let result = resp
-            .get("result")
-            .context("MCP initialize missing 'result'")?;
+        ensure!(resp.get("error").is_none(), "MCP initialize returned error: {}", resp);
+        let result = resp.get("result").context("MCP initialize missing 'result'")?;
         let proto = result
             .get("protocolVersion")
             .and_then(Value::as_str)
@@ -199,10 +186,7 @@ impl McpSession {
             MCP_PROTOCOL_VERSION
         );
         ensure!(
-            result
-                .get("capabilities")
-                .and_then(|c| c.get("tools"))
-                .is_some(),
+            result.get("capabilities").and_then(|c| c.get("tools")).is_some(),
             "MCP initialize missing result.capabilities.tools: {}",
             result
         );
@@ -227,11 +211,7 @@ impl McpSession {
 
     pub fn tools_list(&mut self) -> anyhow::Result<Vec<Value>> {
         let resp = self.send_request("tools/list", json!({}))?;
-        ensure!(
-            resp.get("error").is_none(),
-            "MCP tools/list returned error: {}",
-            resp
-        );
+        ensure!(resp.get("error").is_none(), "MCP tools/list returned error: {}", resp);
         let tools = resp
             .get("result")
             .and_then(|r| r.get("tools"))
@@ -339,11 +319,7 @@ pub fn assert_guap_rollback_capability(init_resp: &Value, suite_label: &str) -> 
     Ok(())
 }
 
-pub fn assert_jsonrpc_error_code(
-    resp: &Value,
-    expected_code: i64,
-    ctx: &str,
-) -> anyhow::Result<()> {
+pub fn assert_jsonrpc_error_code(resp: &Value, expected_code: i64, ctx: &str) -> anyhow::Result<()> {
     ensure!(
         resp.get("result").is_none(),
         "{ctx}: expected JSON-RPC error {expected_code}, but response contained 'result': {resp}"
@@ -363,10 +339,7 @@ pub fn assert_tool_call_ok(resp: &Value, tool_name: &str) -> anyhow::Result<Stri
     let result = resp
         .get("result")
         .with_context(|| format!("MCP tools/call '{tool_name}' missing result: {resp}"))?;
-    let is_err = result
-        .get("isError")
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
+    let is_err = result.get("isError").and_then(Value::as_bool).unwrap_or(false);
     ensure!(
         !is_err,
         "MCP tools/call '{tool_name}' returned result.isError=true: {result}"
@@ -386,16 +359,8 @@ pub fn assert_tool_call_ok(resp: &Value, tool_name: &str) -> anyhow::Result<Stri
     Ok(text)
 }
 
-pub fn assert_policy_denied(
-    resp: &Value,
-    tool_name: &str,
-    strict_guap_mcp: bool,
-) -> anyhow::Result<()> {
-    if let Some(code) = resp
-        .get("error")
-        .and_then(|e| e.get("code"))
-        .and_then(Value::as_i64)
-    {
+pub fn assert_policy_denied(resp: &Value, tool_name: &str, strict_guap_mcp: bool) -> anyhow::Result<()> {
+    if let Some(code) = resp.get("error").and_then(|e| e.get("code")).and_then(Value::as_i64) {
         ensure!(
             code == POLICY_DENIED_CODE,
             "mutating tool '{tool_name}' returned JSON-RPC error code {code}, expected -32003 (PolicyDenied): {resp}"
@@ -410,10 +375,7 @@ pub fn assert_policy_denied(
             == Some(true)
     {
         let txt = resp["result"]["content"][0]["text"].as_str().unwrap_or("");
-        if txt.contains("SAFETY REFUSAL")
-            || txt.contains("confirm_destructive")
-            || txt.contains("policy")
-        {
+        if txt.contains("SAFETY REFUSAL") || txt.contains("confirm_destructive") || txt.contains("policy") {
             return Ok(());
         }
     }

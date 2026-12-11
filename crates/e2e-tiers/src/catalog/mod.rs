@@ -4,9 +4,8 @@ use std::sync::LazyLock;
 use anyhow::ensure;
 
 use crate::model::{
-    CatalogCheckDef, CheckKind, CliExportStyle, CliInputStyle, CliLiveStyle, FeatureGroupDef,
-    FixtureKind, ItemSpec, McpArgsKind, MutatingActionSpec, MutatingArgsKind, TargetWorkspace,
-    Tier,
+    CatalogCheckDef, CheckKind, CliExportStyle, CliInputStyle, CliLiveStyle, FeatureGroupDef, FixtureKind, ItemSpec,
+    McpArgsKind, MutatingActionSpec, MutatingArgsKind, TargetWorkspace, Tier,
 };
 
 macro_rules! item {
@@ -580,8 +579,7 @@ static WS_WINCTL: &[TargetWorkspace] = &[TargetWorkspace::Winctl2Rust];
 static WS_NET: &[TargetWorkspace] = &[TargetWorkspace::Net2Rust];
 static WS_SYS: &[TargetWorkspace] = &[TargetWorkspace::Sys2Rust];
 static WS_FS: &[TargetWorkspace] = &[TargetWorkspace::Fs2Rust];
-static WS_MAIL_CHROME: &[TargetWorkspace] =
-    &[TargetWorkspace::Mail2Rust, TargetWorkspace::Chrome2Rust];
+static WS_MAIL_CHROME: &[TargetWorkspace] = &[TargetWorkspace::Mail2Rust, TargetWorkspace::Chrome2Rust];
 static WS_SYS_FS: &[TargetWorkspace] = &[TargetWorkspace::Sys2Rust, TargetWorkspace::Fs2Rust];
 
 static WS_GUAP: &[TargetWorkspace] = &[TargetWorkspace::Guap];
@@ -653,26 +651,14 @@ static CATALOG_CHECKS: LazyLock<Vec<CatalogCheckDef>> = LazyLock::new(|| {
                     });
                 }
                 let t2_defs = [
-                    (
-                        "01",
-                        "empty input / schema mismatch boundary",
-                        "empty_schema",
-                    ),
-                    (
-                        "02",
-                        "invalid filter / format / offset boundary",
-                        "invalid_query",
-                    ),
+                    ("01", "empty input / schema mismatch boundary", "empty_schema"),
+                    ("02", "invalid filter / format / offset boundary", "invalid_query"),
                     (
                         "03",
                         "CSV formula / HTML XSS / Markdown pipe boundary",
                         "injection_escape",
                     ),
-                    (
-                        "04",
-                        "missing path / headless / ComCtl boundary",
-                        "missing_or_headless",
-                    ),
+                    ("04", "missing path / headless / ComCtl boundary", "missing_or_headless"),
                     (
                         "05",
                         "invalid JSON-RPC / ReadOnlyOnly -32003 boundary",
@@ -733,16 +719,8 @@ static CATALOG_CHECKS: LazyLock<Vec<CatalogCheckDef>> = LazyLock::new(|| {
                     });
                 }
                 let t2_defs = [
-                    (
-                        "01",
-                        "detect tampered Merkle leaf SHA-256",
-                        "tampered_merkle_leaf",
-                    ),
-                    (
-                        "02",
-                        "detect tampered Merkle root SHA-512",
-                        "tampered_merkle_root512",
-                    ),
+                    ("01", "detect tampered Merkle leaf SHA-256", "tampered_merkle_leaf"),
+                    ("02", "detect tampered Merkle root SHA-512", "tampered_merkle_root512"),
                     (
                         "03",
                         "reject unneutralized =cmd| CSV injection payload",
@@ -779,11 +757,7 @@ static CATALOG_CHECKS: LazyLock<Vec<CatalogCheckDef>> = LazyLock::new(|| {
                         "workspace manifest, metadata.json & build baseline",
                         CheckKind::EcosystemManifestCheck,
                     ),
-                    (
-                        "02",
-                        "CLI --help surface discovery",
-                        CheckKind::EcosystemHelpCheck,
-                    ),
+                    ("02", "CLI --help surface discovery", CheckKind::EcosystemHelpCheck),
                     (
                         "03",
                         "MCP --tools schema & annotation contract",
@@ -813,21 +787,13 @@ static CATALOG_CHECKS: LazyLock<Vec<CatalogCheckDef>> = LazyLock::new(|| {
                     });
                 }
                 let t2_defs = [
-                    (
-                        "01",
-                        "missing input/target path error without panic",
-                        "missing_target",
-                    ),
+                    ("01", "missing input/target path error without panic", "missing_target"),
                     (
                         "02",
                         "invalid CLI flag / unsupported method error without panic",
                         "invalid_flag",
                     ),
-                    (
-                        "03",
-                        "malformed JSON-RPC parse error (-32700)",
-                        "malformed_jsonrpc",
-                    ),
+                    ("03", "malformed JSON-RPC parse error (-32700)", "malformed_jsonrpc"),
                     (
                         "04",
                         "unknown MCP tool (-32601) & bad argument type (-32602)",
@@ -854,11 +820,7 @@ static CATALOG_CHECKS: LazyLock<Vec<CatalogCheckDef>> = LazyLock::new(|| {
             }
             _ => {
                 let t1_defs = [
-                    (
-                        "01",
-                        "cargo check & test domain crate",
-                        CheckKind::DomainCargoCheckTest,
-                    ),
+                    ("01", "cargo check & test domain crate", CheckKind::DomainCargoCheckTest),
                     (
                         "02",
                         "CLI --help subcommand discovery (all items)",
@@ -1437,28 +1399,17 @@ pub fn find_feature_group(id: &str) -> Option<&'static FeatureGroupDef> {
 }
 
 pub fn all_items() -> Vec<&'static ItemSpec> {
-    FEATURE_GROUPS
-        .iter()
-        .flat_map(|fg| fg.items.iter())
-        .collect()
+    FEATURE_GROUPS.iter().flat_map(|fg| fg.items.iter()).collect()
 }
 
 pub fn validate_catalog_invariants() -> anyhow::Result<()> {
     let groups = feature_groups();
-    ensure!(
-        groups.len() == 34,
-        "expected 34 feature groups, got {}",
-        groups.len()
-    );
+    ensure!(groups.len() == 34, "expected 34 feature groups, got {}", groups.len());
 
     let mut group_ids = BTreeSet::new();
     let mut item_names = BTreeSet::new();
     for fg in groups {
-        ensure!(
-            group_ids.insert(fg.id),
-            "duplicate feature group id {}",
-            fg.id
-        );
+        ensure!(group_ids.insert(fg.id), "duplicate feature group id {}", fg.id);
         ensure!(!fg.items.is_empty(), "feature group {} has 0 items", fg.id);
         for it in fg.items {
             ensure!(
@@ -1482,16 +1433,8 @@ pub fn validate_catalog_invariants() -> anyhow::Result<()> {
     );
 
     let checks = catalog_checks();
-    ensure!(
-        checks.len() >= 356,
-        "expected >= 356 checks, got {}",
-        checks.len()
-    );
-    ensure!(
-        checks.len() == 396,
-        "expected 396 checks, got {}",
-        checks.len()
-    );
+    ensure!(checks.len() >= 356, "expected >= 356 checks, got {}", checks.len());
+    ensure!(checks.len() == 396, "expected 396 checks, got {}", checks.len());
 
     let mut check_ids = BTreeSet::new();
     let mut t1 = 0usize;

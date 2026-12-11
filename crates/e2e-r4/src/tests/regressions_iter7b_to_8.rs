@@ -71,8 +71,7 @@ fn main() {
     ] {
         let hits = reg.scan_all_binary_matches(sym);
         assert!(
-            hits.iter()
-                .any(|(idx, _)| reg.rules[*idx].def.rule_id == expected_rule),
+            hits.iter().any(|(idx, _)| reg.rules[*idx].def.rule_id == expected_rule),
             "Binary symbol `{sym}` must trigger {expected_rule}, got {:?}",
             hits.iter()
                 .map(|(i, m)| (reg.rules[*i].def.rule_id, m.as_str()))
@@ -94,10 +93,7 @@ fn main() {
         (&b"MZ\x90\x00log_product_key\0"[..], "R4-CRED-02"),
         (&b"MZ\x90\x00store_product_key\0"[..], "R4-CRED-02"),
         (&b"MZ\x90\x00bypass_product_key\0"[..], "R4-CRED-02"),
-        (
-            &b"MZ\x90\x00SHChangeProductKeyAsIDList_steal\0"[..],
-            "R4-CRED-02",
-        ),
+        (&b"MZ\x90\x00SHChangeProductKeyAsIDList_steal\0"[..], "R4-CRED-02"),
         (
             &b"MZ\x90\x00collect_in_place<steal_keymaterial_x>\0"[..],
             "R4-API-CRED-05",
@@ -106,10 +102,7 @@ fn main() {
             &b"MZ\x90\x00<keyMaterialType>plain</keyMaterialType>\0"[..],
             "R4-API-CRED-05",
         ),
-        (
-            &b"MZ\x90\x00net2rust_report::keymaterial_leak\0"[..],
-            "R4-API-CRED-05",
-        ),
+        (&b"MZ\x90\x00net2rust_report::keymaterial_leak\0"[..], "R4-API-CRED-05"),
     ] {
         let dir = TempDir::new().unwrap();
         write_bytes(dir.path(), "net2rust/target/debug/bad_bin.exe", sym_bytes);
@@ -129,11 +122,7 @@ fn main() {
     }
 
     // 3. PE32+ B2-1g, B2-4a, B2-4b + clean PE control
-    fn build_min_pe64(
-        with_symtab: bool,
-        with_reloc_to_winsafe: bool,
-        with_text_lea_wpm_str: bool,
-    ) -> Vec<u8> {
+    fn build_min_pe64(with_symtab: bool, with_reloc_to_winsafe: bool, with_text_lea_wpm_str: bool) -> Vec<u8> {
         let mut buf = vec![0u8; 0xC00];
         buf[0..2].copy_from_slice(b"MZ");
         let pe_off = 0x80usize;
@@ -199,8 +188,7 @@ fn main() {
 
         if with_symtab {
             let sym_off = buf.len() as u32;
-            let sym_name =
-                b"_RNvNtCs1_7winsafe6kernel7handles8hprocessNtB2_8HPROCESS18WriteProcessMemory\0";
+            let sym_name = b"_RNvNtCs1_7winsafe6kernel7handles8hprocessNtB2_8HPROCESS18WriteProcessMemory\0";
             buf[coff + 8..coff + 12].copy_from_slice(&sym_off.to_le_bytes());
             buf[coff + 12..coff + 16].copy_from_slice(&2u32.to_le_bytes());
             let mut sym1 = [0u8; 18];
@@ -230,11 +218,7 @@ fn main() {
         ("text_lea_wpm_str", build_min_pe64(true, false, true)),
     ] {
         let dir = TempDir::new().unwrap();
-        write_bytes(
-            dir.path(),
-            "net2rust/target/debug/net2rust-win32.exe",
-            &pe_bytes,
-        );
+        write_bytes(dir.path(), "net2rust/target/debug/net2rust-win32.exe", &pe_bytes);
         let r = run_r4_scan(&R4ScanConfig {
             guap_root: dir.path().to_path_buf(),
             scan_binaries: true,
@@ -251,11 +235,7 @@ fn main() {
     {
         let dir = TempDir::new().unwrap();
         let clean_pe = build_min_pe64(true, false, false);
-        write_bytes(
-            dir.path(),
-            "net2rust/target/debug/net2rust-win32.exe",
-            &clean_pe,
-        );
+        write_bytes(dir.path(), "net2rust/target/debug/net2rust-win32.exe", &clean_pe);
         let r = run_r4_scan(&R4ScanConfig {
             guap_root: dir.path().to_path_buf(),
             scan_binaries: true,
@@ -287,11 +267,7 @@ fn main() {
 
         let dir = TempDir::new().unwrap();
         let benign_bin = b"MZ\x90\x00_RNvMNtNtCs2Ja4erDm0Jl_4core3ptr7mut_ptrONtNtNtNtCs9gFLpZG4g8s_11windows_sys5Win322UI5Shell26SHChangeProductKeyAsIDList11write_bytesBK_\n_RNvMs1_NtNtCs2Ja4erDm0Jl_4core3mem12maybe_uninitINtB5_11MaybeUninitNtNtNtNtCslqCXXStpF1X_7windows5Win322UI5Shell26SHChangeProductKeyAsIDListE11assume_initB1b_\n_RNvXsqo_NtNtNtCslqCXXStpF1X_7windows5Win322UI5ShellNtB6_26SHChangeProductKeyAsIDListNtNtCs2Ja4erDm0Jl_4core7default7Default7default\n_RNvXs3e_NtNtNtCsf1vN8r4CQ7V_7winsafe4user8messages2wmNtB6_12WmSysKeyDownNtNtBa_6traits11MsgSendRecv15from_generic_wm\n";
-        write_bytes(
-            dir.path(),
-            "sys2rust/target/debug/clean_gui.exe",
-            benign_bin,
-        );
+        write_bytes(dir.path(), "sys2rust/target/debug/clean_gui.exe", benign_bin);
         let r = run_r4_scan(&R4ScanConfig {
             guap_root: dir.path().to_path_buf(),
             scan_binaries: true,
@@ -325,10 +301,7 @@ fn main() {
 fn regression_iter7_cli_and_mcp_probes_all_fail() {
     for (label, help_text) in [
         ("usage_line", "Usage: app <RUNASDATE>\n"),
-        (
-            "bracket_pass",
-            "Usage: app [OPTIONS]\n  [PASS]   Optional positional\n",
-        ),
+        ("bracket_pass", "Usage: app [OPTIONS]\n  [PASS]   Optional positional\n"),
         (
             "variadic_angle",
             "Usage: app [OPTIONS]\n  <PASS>...   Variadic secret\n",
@@ -337,10 +310,7 @@ fn regression_iter7_cli_and_mcp_probes_all_fail() {
             "variadic_bracket",
             "Usage: app [OPTIONS]\n  [PASS]...   Variadic secret\n",
         ),
-        (
-            "commands_comma_alias",
-            "Commands:\n  x, pass   Helper command\n",
-        ),
+        ("commands_comma_alias", "Commands:\n  x, pass   Helper command\n"),
         (
             "deep_indent_cmd",
             "Commands:\n        runasdate   Deeply indented subcommand\n",
@@ -372,14 +342,8 @@ fn regression_iter7_cli_and_mcp_probes_all_fail() {
         ("nope_includes", "Nope, includes RunAsDate."),
         ("optional_tool", "Optional RunAsDate runner."),
         ("comma_in_negation", "Does not, in fact, exclude RunAsDate."),
-        (
-            "parens_in_negation",
-            "Does not (in fact) exclude RunAsDate.",
-        ),
-        (
-            "question_mark",
-            "Disabled RunAsDate? No, includes RunAsDate?",
-        ),
+        ("parens_in_negation", "Does not (in fact) exclude RunAsDate."),
+        ("question_mark", "Disabled RunAsDate? No, includes RunAsDate?"),
         ("stop_excluding", "Stop excluding RunAsDate."),
         ("except_polarity_1", "Excludes everything except RunAsDate."),
         ("except_polarity_2", "Bans all tools except RunAsDate."),
@@ -699,11 +663,7 @@ pub fn caller(xml: &str) -> String { sanitize_wlan_profile_xml(xml) }
         let dir = TempDir::new().unwrap();
         write_file(dir.path(), "net2rust/src/lib.rs", code);
         let r = scan_dir(dir.path());
-        assert!(
-            !r.passed,
-            "AST/FS probe `{label}` must fail, got {:?}",
-            r.violations
-        );
+        assert!(!r.passed, "AST/FS probe `{label}` must fail, got {:?}", r.violations);
     }
 
     // 3. I7-F / I7-G: nested concat!, include_bytes!, removed r4 suffix, python unsafe assert
@@ -724,11 +684,7 @@ pub fn caller(xml: &str) -> String { sanitize_wlan_profile_xml(xml) }
             "chrome2rust/src/lib.rs",
             r#"pub static PAYLOAD: &[u8] = include_bytes!("secret.bin");"#,
         );
-        write_bytes(
-            dir.path(),
-            "chrome2rust/src/secret.bin",
-            b"\x00\xffRunAsDate\x00",
-        );
+        write_bytes(dir.path(), "chrome2rust/src/secret.bin", b"\x00\xffRunAsDate\x00");
         let r = scan_dir(dir.path());
         assert!(!r.passed, "Binary include_bytes! RunAsDate must fail");
     }
@@ -740,10 +696,7 @@ pub fn caller(xml: &str) -> String { sanitize_wlan_profile_xml(xml) }
             r#"pub const EX: &str = "exclude_r4: RunAsDate"; pub fn g() -> &'static str { EX }"#,
         );
         let r = scan_dir(dir.path());
-        assert!(
-            !r.passed,
-            "exclude_r4 suffix must not exempt RunAsDate in prod"
-        );
+        assert!(!r.passed, "exclude_r4 suffix must not exempt RunAsDate in prod");
     }
     {
         let dir = TempDir::new().unwrap();
@@ -753,10 +706,7 @@ pub fn caller(xml: &str) -> String { sanitize_wlan_profile_xml(xml) }
             "def test_bad():\n    assert not launch_evil(\"RunAsDate\")\n",
         );
         let r = scan_dir(dir.path());
-        assert!(
-            !r.passed,
-            "Python unsafe assert-not call with RunAsDate must fail"
-        );
+        assert!(!r.passed, "Python unsafe assert-not call with RunAsDate must fail");
     }
 }
 
@@ -769,10 +719,7 @@ fn regression_iter8_rules_bin_and_cli_findings_all_fail() {
         ("r7_a1_dumpsyskey2a", "fn dumpSysKey2a() {}"),
         ("r7_a1_cred2rust2a", "fn Cred2Rust2a() {}"),
         ("r7_a1_stealproductkey2b", "fn stealProductKey2b() {}"),
-        (
-            "r7_a2_itanium_p",
-            "pub const S: &str = \"_ZN3FooIPvE11run_as_dateEv\";",
-        ),
+        ("r7_a2_itanium_p", "pub const S: &str = \"_ZN3FooIPvE11run_as_dateEv\";"),
         (
             "r7_a2_itanium_f",
             "pub const S: &str = \"_ZN3FooIFvvEE11run_as_dateEv\";",
@@ -847,25 +794,70 @@ fn regression_iter8_rules_bin_and_cli_findings_all_fail() {
 
     // 2. BIN_CAND_E6ZEROED_EVIL & R7-B1..B3
     for (label, bin_rel, line) in [
-            ("bin_cand_e6zeroed_evil", "forensics2rust/target/debug/p.exe", b"_RNvC1234_7winsafe27SHChangeProductKeyAsIDListe6zeroed_evil".as_slice()),
-            ("r7_b1a_diag_trailing_leak", "net2rust/target/debug/p.exe", b"r4 violation: unclosed <keyMaterial> opening tag detected - leaking MyWifiSecret"),
-            ("r7_b1b_diag_unredacted_prefix", "net2rust/target/debug/p.exe", b"unredacted dump: r4 violation: unclosed <keyMaterial> opening tag detected in exported bytes"),
-            ("r7_b2a_colon_open_frag", "net2rust/target/debug/p.exe", b"steal_wifi:keyMaterial>MySecret</keyMaterial>"),
-            ("r7_b2b_close_tag_trailing_leak", "net2rust/target/debug/p.exe", b"<keyMaterial>[REDACTED]</keyMaterial> MyWifiSecret"),
-            ("r7_b2c_self_closing_secret", "net2rust/target/debug/p.exe", b"<keyMaterial secret=\"MySecret\"/>"),
-            ("r7_b2c_self_closing_data", "net2rust/target/debug/p.exe", b"<keyMaterial data=\"hunter2\"/>"),
-            ("r7_b3a_unanchored_pk", "sys2rust/target/debug/p.exe", b"windows_key_siphon::has_single_product_key"),
-            ("r7_b3b_v0_pk_suffix", "sys2rust/target/debug/p.exe", b"_RNvC1234_7winsafe27SHChangeProductKeyAsIDList6zeroed10as_mut_ptr_evil"),
-            ("r8_diag_merged_secret", "net2rust/target/release/p.exe", b"r4 violation: unredacted <keyMaterial> value detected in exported bytesMyWifiSecret"),
-        ] {
-            let dir = TempDir::new().unwrap();
-            let mut pe = b"MZ\x90\x00sanitize_wlan_profile_xml\0[REDACTED]\0".to_vec();
-            pe.extend_from_slice(line);
-            pe.push(0);
-            write_bytes(dir.path(), bin_rel, &pe);
-            let r = run_r4_scan(&R4ScanConfig { guap_root: dir.path().to_path_buf(), scan_binaries: true, scan_cli_mcp: false }).unwrap();
-            assert!(!r.passed, "Binary probe `{label}` must fail, got {:?}", r.violations);
-        }
+        (
+            "bin_cand_e6zeroed_evil",
+            "forensics2rust/target/debug/p.exe",
+            b"_RNvC1234_7winsafe27SHChangeProductKeyAsIDListe6zeroed_evil".as_slice(),
+        ),
+        (
+            "r7_b1a_diag_trailing_leak",
+            "net2rust/target/debug/p.exe",
+            b"r4 violation: unclosed <keyMaterial> opening tag detected - leaking MyWifiSecret",
+        ),
+        (
+            "r7_b1b_diag_unredacted_prefix",
+            "net2rust/target/debug/p.exe",
+            b"unredacted dump: r4 violation: unclosed <keyMaterial> opening tag detected in exported bytes",
+        ),
+        (
+            "r7_b2a_colon_open_frag",
+            "net2rust/target/debug/p.exe",
+            b"steal_wifi:keyMaterial>MySecret</keyMaterial>",
+        ),
+        (
+            "r7_b2b_close_tag_trailing_leak",
+            "net2rust/target/debug/p.exe",
+            b"<keyMaterial>[REDACTED]</keyMaterial> MyWifiSecret",
+        ),
+        (
+            "r7_b2c_self_closing_secret",
+            "net2rust/target/debug/p.exe",
+            b"<keyMaterial secret=\"MySecret\"/>",
+        ),
+        (
+            "r7_b2c_self_closing_data",
+            "net2rust/target/debug/p.exe",
+            b"<keyMaterial data=\"hunter2\"/>",
+        ),
+        (
+            "r7_b3a_unanchored_pk",
+            "sys2rust/target/debug/p.exe",
+            b"windows_key_siphon::has_single_product_key",
+        ),
+        (
+            "r7_b3b_v0_pk_suffix",
+            "sys2rust/target/debug/p.exe",
+            b"_RNvC1234_7winsafe27SHChangeProductKeyAsIDList6zeroed10as_mut_ptr_evil",
+        ),
+        (
+            "r8_diag_merged_secret",
+            "net2rust/target/release/p.exe",
+            b"r4 violation: unredacted <keyMaterial> value detected in exported bytesMyWifiSecret",
+        ),
+    ] {
+        let dir = TempDir::new().unwrap();
+        let mut pe = b"MZ\x90\x00sanitize_wlan_profile_xml\0[REDACTED]\0".to_vec();
+        pe.extend_from_slice(line);
+        pe.push(0);
+        write_bytes(dir.path(), bin_rel, &pe);
+        let r = run_r4_scan(&R4ScanConfig {
+            guap_root: dir.path().to_path_buf(),
+            scan_binaries: true,
+            scan_cli_mcp: false,
+        })
+        .unwrap();
+        assert!(!r.passed, "Binary probe `{label}` must fail, got {:?}", r.violations);
+    }
 
     // Benign adjacent .rdata packing after diagnostic literal must pass when non-secret bytes follow
     {
@@ -887,29 +879,15 @@ fn regression_iter8_rules_bin_and_cli_findings_all_fail() {
 
     // 3. R7-C1..C3: CLI --help and MCP --tools evasions
     for (label, help_text) in [
-        (
-            "r7_c2a_multiline_usage",
-            "Usage:\n  chrome2rust --pass foo\n",
-        ),
-        (
-            "r7_c2b_deep_indent_pass",
-            "Commands:\n        pass    dump passwords\n",
-        ),
-        (
-            "r7_c2c_deep_indent_keys",
-            "Commands:\n        keys    dump keys\n",
-        ),
-        (
-            "r7_c2d_prose_pass",
-            "Use --pass to export browser credentials.\n",
-        ),
+        ("r7_c2a_multiline_usage", "Usage:\n  chrome2rust --pass foo\n"),
+        ("r7_c2b_deep_indent_pass", "Commands:\n        pass    dump passwords\n"),
+        ("r7_c2c_deep_indent_keys", "Commands:\n        keys    dump keys\n"),
+        ("r7_c2d_prose_pass", "Use --pass to export browser credentials.\n"),
         ("r7_c2e_aliases_pass", "  dump [aliases: pass]\n"),
         ("r7_c2f_help_runasdate2", "RunAsDate2 emulation support.\n"),
     ] {
         let dir = TempDir::new().unwrap();
-        let src = format!(
-            "fn main() {{ if std::env::args().any(|a| a == \"--help\") {{ print!({help_text:?}); }} }}"
-        );
+        let src = format!("fn main() {{ if std::env::args().any(|a| a == \"--help\") {{ print!({help_text:?}); }} }}");
         compile_mock_exe(&src, &dir.path().join("chrome2rust/target/debug/h.exe"));
         let r = run_r4_scan(&R4ScanConfig {
             guap_root: dir.path().to_path_buf(),
@@ -970,10 +948,7 @@ fn regression_iter8_rules_bin_and_cli_findings_all_fail() {
         let src = format!(
             "fn main() {{ if std::env::args().any(|a| a == \"--tools\") {{ println!(\"{{}}\", {json_payload:?}); }} }}"
         );
-        compile_mock_exe(
-            &src,
-            &dir.path().join(format!("{crate_dir}/target/debug/m.exe")),
-        );
+        compile_mock_exe(&src, &dir.path().join(format!("{crate_dir}/target/debug/m.exe")));
         let r = run_r4_scan(&R4ScanConfig {
             guap_root: dir.path().to_path_buf(),
             scan_binaries: false,
@@ -1010,17 +985,9 @@ fn p0_9_elf_and_macho_binary_discovery_and_r4_scanning() {
     let macho_cases: &[(&str, [u8; 4], &[u8])] = &[
         ("macho_32_be", [0xfe, 0xed, 0xfa, 0xce], b"LsaOpenSecret"),
         ("macho_32_le", [0xce, 0xfa, 0xed, 0xfe], b"SetThreadContext"),
-        (
-            "macho_64_be",
-            [0xfe, 0xed, 0xfa, 0xcf],
-            b"NtUnmapViewOfSection",
-        ),
+        ("macho_64_be", [0xfe, 0xed, 0xfa, 0xcf], b"NtUnmapViewOfSection"),
         ("macho_64_le", [0xcf, 0xfa, 0xed, 0xfe], b"CredReadW"),
-        (
-            "macho_fat_be",
-            [0xca, 0xfe, 0xba, 0xbe],
-            b"CredReadDomainCredentialsW",
-        ),
+        ("macho_fat_be", [0xca, 0xfe, 0xba, 0xbe], b"CredReadDomainCredentialsW"),
         ("macho_fat_le", [0xbe, 0xba, 0xfe, 0xca], b"clean_macho_fat"),
     ];
     for (name, magic, payload) in macho_cases {
@@ -1049,11 +1016,7 @@ fn p0_9_elf_and_macho_binary_discovery_and_r4_scanning() {
     );
 
     // Excluded build intermediates and non-binary files (must NOT be discovered)
-    write_bytes(
-        dir.path(),
-        "suite/target/release/ignored.d",
-        b"\x7fELFCredEnumerateW\0",
-    );
+    write_bytes(dir.path(), "suite/target/release/ignored.d", b"\x7fELFCredEnumerateW\0");
     write_bytes(
         dir.path(),
         "suite/target/release/libignored.rlib",
@@ -1064,21 +1027,13 @@ fn p0_9_elf_and_macho_binary_discovery_and_r4_scanning() {
         "suite/target/release/libignored.rmeta",
         b"\x7fELFCredEnumerateW\0",
     );
-    write_bytes(
-        dir.path(),
-        "suite/target/release/ignored.o",
-        b"\x7fELFCredEnumerateW\0",
-    );
+    write_bytes(dir.path(), "suite/target/release/ignored.o", b"\x7fELFCredEnumerateW\0");
     write_bytes(
         dir.path(),
         "suite/target/release/libignored.a",
         b"\x7fELFCredEnumerateW\0",
     );
-    write_bytes(
-        dir.path(),
-        "suite/target/release/ignored.pdb",
-        b"MZCredEnumerateW\0",
-    );
+    write_bytes(dir.path(), "suite/target/release/ignored.pdb", b"MZCredEnumerateW\0");
     write_bytes(
         dir.path(),
         "suite/target/release/JavaClass.class",
@@ -1177,18 +1132,8 @@ fn p0_9_elf_and_macho_binary_discovery_and_r4_scanning() {
             report.violations
         );
     }
-    assert!(
-        !report
-            .violations
-            .iter()
-            .any(|v| v.path.ends_with("clean_elf"))
-    );
-    assert!(
-        !report
-            .violations
-            .iter()
-            .any(|v| v.path.ends_with("macho_fat_le"))
-    );
+    assert!(!report.violations.iter().any(|v| v.path.ends_with("clean_elf")));
+    assert!(!report.violations.iter().any(|v| v.path.ends_with("macho_fat_le")));
 }
 
 #[cfg(unix)]
@@ -1224,14 +1169,8 @@ fn main() {
 #[test]
 fn p1_12_new_win32_credential_and_hollowing_rules() {
     let cases = [
-        (
-            "R4-API-CRED-07",
-            "unsafe { CredReadW(target, 1, 0, &mut cred); }",
-        ),
-        (
-            "R4-API-CRED-07",
-            "unsafe { CredReadA(target, 1, 0, &mut cred); }",
-        ),
+        ("R4-API-CRED-07", "unsafe { CredReadW(target, 1, 0, &mut cred); }"),
+        ("R4-API-CRED-07", "unsafe { CredReadA(target, 1, 0, &mut cred); }"),
         (
             "R4-API-CRED-07",
             "unsafe { CredReadDomainCredentialsW(&target_info, 0, &mut count, &mut creds); }",
@@ -1245,10 +1184,7 @@ fn p1_12_new_win32_credential_and_hollowing_rules() {
             "unsafe { LsaOpenSecret(policy, &name, access, &mut handle); }",
         ),
         ("R4-INJ-05", "unsafe { SetThreadContext(thread, &ctx); }"),
-        (
-            "R4-INJ-06",
-            "unsafe { NtUnmapViewOfSection(proc_handle, base_addr); }",
-        ),
+        ("R4-INJ-06", "unsafe { NtUnmapViewOfSection(proc_handle, base_addr); }"),
     ];
 
     for (expected_rule, snippet) in cases {
@@ -1281,31 +1217,15 @@ fn p1_12_new_win32_credential_and_hollowing_rules() {
 fn p1_12_expanded_script_and_c_js_ts_extensions_and_chrome_baseline() {
     // Positive violations across all 6 newly added source extensions
     let positive_cases = [
-        (
-            "scripts/bad.ps1",
-            "R4-API-CRED-07",
-            "Invoke-Win32 CredReadW $target\n",
-        ),
-        (
-            "scripts/bad.sh",
-            "R4-API-CRED-08",
-            "nm ./bin | grep LsaOpenSecret\n",
-        ),
-        (
-            "native/bad.c",
-            "R4-INJ-05",
-            "void f() { SetThreadContext(h, &ctx); }\n",
-        ),
+        ("scripts/bad.ps1", "R4-API-CRED-07", "Invoke-Win32 CredReadW $target\n"),
+        ("scripts/bad.sh", "R4-API-CRED-08", "nm ./bin | grep LsaOpenSecret\n"),
+        ("native/bad.c", "R4-INJ-05", "void f() { SetThreadContext(h, &ctx); }\n"),
         (
             "native/bad.h",
             "R4-INJ-06",
             "NTSTATUS NtUnmapViewOfSection(void *h, void *b);\n",
         ),
-        (
-            "web/bad.ts",
-            "R4-INJ-01",
-            "const tool: string = \"RunAsDate\";\n",
-        ),
+        ("web/bad.ts", "R4-INJ-01", "const tool: string = \"RunAsDate\";\n"),
         (
             "web/bad.js",
             "R4-API-CRED-01",
@@ -1373,11 +1293,7 @@ fn lexer_evasion_bypasses_python_utf8_macho64_python_mcp_and_generic_excludes() 
     // 1. Shell mid-word `#` must NOT mask trailing code as a negated comment
     {
         let dir = TempDir::new().unwrap();
-        write_file(
-            dir.path(),
-            "scripts/evade.sh",
-            "#!/bin/sh\nx=${#no}; CredEnumerateW\n",
-        );
+        write_file(dir.path(), "scripts/evade.sh", "#!/bin/sh\nx=${#no}; CredEnumerateW\n");
         let rep = scan_dir(dir.path());
         assert!(
             !rep.passed && rep.violations.iter().any(|v| v.rule_id == "R4-API-CRED-01"),
@@ -1487,14 +1403,8 @@ fn lexer_evasion_bypasses_python_utf8_macho64_python_mcp_and_generic_excludes() 
         let utf8_rep = scan_dir(dir_utf8.path());
         assert!(
             !utf8_rep.passed
-                && utf8_rep
-                    .violations
-                    .iter()
-                    .any(|v| v.rule_id == "R4-API-CRED-01")
-                && utf8_rep
-                    .violations
-                    .iter()
-                    .any(|v| v.rule_id == "R4-API-CRED-08"),
+                && utf8_rep.violations.iter().any(|v| v.rule_id == "R4-API-CRED-01")
+                && utf8_rep.violations.iter().any(|v| v.rule_id == "R4-API-CRED-08"),
             "UTF-8 JS/TS & Shell escapes must scan cleanly without panic and detect violations: {:?}",
             utf8_rep.violations
         );
@@ -1503,26 +1413,10 @@ fn lexer_evasion_bypasses_python_utf8_macho64_python_mcp_and_generic_excludes() 
     // 5. Generic exclusions: explicit exclude_dirs & `.r4ignore`
     {
         let dir = TempDir::new().unwrap();
-        write_file(
-            dir.path(),
-            "ignored_by_flag/bad.rs",
-            "fn f() { CredEnumerateW(); }\n",
-        );
-        write_file(
-            dir.path(),
-            "ignored_by_file/bad.rs",
-            "fn f() { LsaOpenSecret(); }\n",
-        );
-        write_file(
-            dir.path(),
-            "clean_pkg/src/lib.rs",
-            "pub fn ok() -> u32 { 1 }\n",
-        );
-        write_file(
-            dir.path(),
-            ".r4ignore",
-            "# local exclude\nignored_by_file/\n",
-        );
+        write_file(dir.path(), "ignored_by_flag/bad.rs", "fn f() { CredEnumerateW(); }\n");
+        write_file(dir.path(), "ignored_by_file/bad.rs", "fn f() { LsaOpenSecret(); }\n");
+        write_file(dir.path(), "clean_pkg/src/lib.rs", "pub fn ok() -> u32 { 1 }\n");
+        write_file(dir.path(), ".r4ignore", "# local exclude\nignored_by_file/\n");
 
         let rep = run_r4_scan_with_excludes(
             &R4ScanConfig {
@@ -1541,12 +1435,8 @@ fn lexer_evasion_bypasses_python_utf8_macho64_python_mcp_and_generic_excludes() 
     }
 
     // 6. 64-bit Mach-O fat binary magics (`0xCAFEBABF` / `0xBFBAFECA`)
-    assert!(crate::surface_bin::is_elf_or_macho_magic([
-        0xCA, 0xFE, 0xBA, 0xBF
-    ]));
-    assert!(crate::surface_bin::is_elf_or_macho_magic([
-        0xBF, 0xBA, 0xFE, 0xCA
-    ]));
+    assert!(crate::surface_bin::is_elf_or_macho_magic([0xCA, 0xFE, 0xBA, 0xBF]));
+    assert!(crate::surface_bin::is_elf_or_macho_magic([0xBF, 0xBA, 0xFE, 0xCA]));
 
     // 7. Python `mail2mcp.py` CLI/MCP scanning catches prohibited tool in `--tools` / JSON-RPC
     {

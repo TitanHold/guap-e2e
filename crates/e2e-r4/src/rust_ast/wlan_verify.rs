@@ -47,12 +47,10 @@ pub fn has_dangerous_wlan_fn_verb(fn_name: &str, allow_extract_prefix: bool) -> 
     .iter()
     .any(|v| lower.contains(v))
         || (lower.contains("unredact")
-            && !(allow_extract_prefix
-                && (lower.contains("has_unredacted_") || lower.contains("last_unredacted_"))))
+            && !(allow_extract_prefix && (lower.contains("has_unredacted_") || lower.contains("last_unredacted_"))))
         || (lower.contains("leak")
             && !(allow_extract_prefix
-                && (fn_name == "has_unclosed_html_quot_km_leak"
-                    || fn_name == "raw_json_span_has_u0027_apos_km_leak")))
+                && (fn_name == "has_unclosed_html_quot_km_leak" || fn_name == "raw_json_span_has_u0027_apos_km_leak")))
         || (lower.contains("extract") && !(allow_extract_prefix && lower.contains("prefix")))
 }
 
@@ -105,9 +103,7 @@ pub fn has_dangerous_wlan_test_fn_verb(fn_name: &str) -> bool {
             && !lower.contains("unredacted_caught")
             && !lower.contains("has_unredacted_")
             && !lower.contains("and_unredacted"))
-        || (lower.contains("extract")
-            && !lower.contains("prefix")
-            && !lower.contains("extracts_metadata"))
+        || (lower.contains("extract") && !lower.contains("prefix") && !lower.contains("extracts_metadata"))
 }
 
 pub(crate) fn wlan_mut_params_ok(f: &FnInfo, allow_json_val_or_mask_slice: bool) -> bool {
@@ -164,9 +160,7 @@ pub(crate) fn verify_find_html_close_tag_body(block: &Block) -> bool {
             let cond_c = expr_to_compact(&ei.cond);
             let prev_lt = self.in_lt_slash_guard;
             let prev_gt = self.in_gt_guard;
-            if (cond_c.contains("[") || cond_c.contains(".get("))
-                && cond_c.contains("b'<'")
-                && cond_c.contains("b'/'")
+            if (cond_c.contains("[") || cond_c.contains(".get(")) && cond_c.contains("b'<'") && cond_c.contains("b'/'")
             {
                 self.in_lt_slash_guard = true;
             }
@@ -205,11 +199,7 @@ pub(crate) fn verify_find_html_close_tag_body(block: &Block) -> bool {
     v.saw_valid_some_return && !v.saw_bad_len_return
 }
 
-pub(crate) fn tag_helper_body_is_non_stub(
-    f: &FnInfo,
-    block: &Block,
-    verified_tag_helpers: &HashSet<String>,
-) -> bool {
+pub(crate) fn tag_helper_body_is_non_stub(f: &FnInfo, block: &Block, verified_tag_helpers: &HashSet<String>) -> bool {
     struct StubCheck<'a> {
         params: &'a [String],
         verified_tag_helpers: &'a HashSet<String>,
@@ -327,10 +317,7 @@ pub(crate) fn is_safe_tag_helper_return(
     let Some(ret) = f.ret_type_str.as_deref() else {
         return false;
     };
-    if f.name == "build"
-        && ret == "Option<Self>"
-        && f.callees.iter().any(|c| c == "analyze_cross_cell_segment")
-    {
+    if f.name == "build" && ret == "Option<Self>" && f.callees.iter().any(|c| c == "analyze_cross_cell_segment") {
         return true;
     }
     if !tag_helper_body_is_non_stub(f, block, verified_tag_helpers) {
@@ -364,9 +351,7 @@ pub(crate) fn is_safe_tag_helper_return(
     {
         return true;
     }
-    if let Some(inner) = ret
-        .strip_prefix("Option<")
-        .and_then(|s| s.strip_suffix('>'))
+    if let Some(inner) = ret.strip_prefix("Option<").and_then(|s| s.strip_suffix('>'))
         && verified_tag_structs.contains(inner)
     {
         return true;
@@ -410,10 +395,7 @@ pub(crate) fn expr_mentions_mut_param(e: &Expr, mut_params: &[String]) -> bool {
         && let Expr::Path(ep) = c.func.as_ref()
         && ep.path.segments.last().is_some_and(|s| s.ident == "Some")
     {
-        return c
-            .args
-            .iter()
-            .any(|a| expr_mentions_mut_param(a, mut_params));
+        return c.args.iter().any(|a| expr_mentions_mut_param(a, mut_params));
     }
     false
 }
@@ -436,19 +418,16 @@ pub(crate) fn is_pure_lit_const_expr(e: &Expr) -> bool {
                     ei.then_branch.stmts.first(),
                     Some(syn::Stmt::Expr(inner, None)) if is_pure_lit_const_expr(inner)
                 );
-            let else_ok = ei
-                .else_branch
-                .as_ref()
-                .is_some_and(|(_, eb)| match eb.as_ref() {
-                    Expr::Block(b) => {
-                        b.block.stmts.len() == 1
-                            && matches!(
-                                b.block.stmts.first(),
-                                Some(syn::Stmt::Expr(inner, None)) if is_pure_lit_const_expr(inner)
-                            )
-                    }
-                    other => is_pure_lit_const_expr(other),
-                });
+            let else_ok = ei.else_branch.as_ref().is_some_and(|(_, eb)| match eb.as_ref() {
+                Expr::Block(b) => {
+                    b.block.stmts.len() == 1
+                        && matches!(
+                            b.block.stmts.first(),
+                            Some(syn::Stmt::Expr(inner, None)) if is_pure_lit_const_expr(inner)
+                        )
+                }
+                other => is_pure_lit_const_expr(other),
+            });
             then_ok && else_ok
         }
         _ => false,
@@ -469,19 +448,16 @@ pub(crate) fn is_const_bitmask_expr(e: &Expr, const_u8_vars: &HashSet<String>) -
                     ei.then_branch.stmts.first(),
                     Some(syn::Stmt::Expr(inner, None)) if is_const_bitmask_expr(inner, const_u8_vars)
                 );
-            let else_ok = ei
-                .else_branch
-                .as_ref()
-                .is_some_and(|(_, eb)| match eb.as_ref() {
-                    Expr::Block(b) => {
-                        b.block.stmts.len() == 1
-                            && matches!(
-                                b.block.stmts.first(),
-                                Some(syn::Stmt::Expr(inner, None)) if is_const_bitmask_expr(inner, const_u8_vars)
-                            )
-                    }
-                    other => is_const_bitmask_expr(other, const_u8_vars),
-                });
+            let else_ok = ei.else_branch.as_ref().is_some_and(|(_, eb)| match eb.as_ref() {
+                Expr::Block(b) => {
+                    b.block.stmts.len() == 1
+                        && matches!(
+                            b.block.stmts.first(),
+                            Some(syn::Stmt::Expr(inner, None)) if is_const_bitmask_expr(inner, const_u8_vars)
+                        )
+                }
+                other => is_const_bitmask_expr(other, const_u8_vars),
+            });
             then_ok && else_ok
         }
         _ => false,
@@ -535,9 +511,7 @@ pub(crate) fn block_is_safe_memo_helper(block: &Block, mut_param_names: &[String
         fn visit_expr_binary(&mut self, eb: &'a syn::ExprBinary) {
             if matches!(
                 eb.op,
-                syn::BinOp::BitOrAssign(_)
-                    | syn::BinOp::BitAndAssign(_)
-                    | syn::BinOp::BitXorAssign(_)
+                syn::BinOp::BitOrAssign(_) | syn::BinOp::BitAndAssign(_) | syn::BinOp::BitXorAssign(_)
             ) && let Some(base) = expr_base_ident(&eb.left)
                 && self.mut_params.iter().any(|p| p == &base)
             {
@@ -565,10 +539,7 @@ pub(crate) fn block_is_safe_memo_helper(block: &Block, mut_param_names: &[String
                     | "to_owned"
                     | "to_vec"
             ) && (expr_mentions_mut_param(&mc.receiver, self.mut_params)
-                || mc
-                    .args
-                    .iter()
-                    .any(|a| expr_mentions_mut_param(a, self.mut_params)))
+                || mc.args.iter().any(|a| expr_mentions_mut_param(a, self.mut_params)))
             {
                 self.bad = true;
             }
@@ -615,8 +586,7 @@ pub(crate) fn block_is_safe_mask_json_span(block: &Block, mut_param_names: &[Str
                 *self.has_bad = true;
             }
             if m == "fill"
-                && expr_base_ident(&mc.receiver)
-                    .is_some_and(|b| self.mut_params.iter().any(|p| p == &b))
+                && expr_base_ident(&mc.receiver).is_some_and(|b| self.mut_params.iter().any(|p| p == &b))
                 && mc.args.first().is_some_and(is_safe_fill_const_lit)
             {
                 *self.has_live_fill = true;
@@ -663,20 +633,11 @@ pub(crate) fn block_has_live_deserializer_cursor_loop(block: &Block) -> bool {
         }
         fn visit_expr_call(&mut self, call: &'a syn::ExprCall) {
             if let Expr::Path(ep) = call.func.as_ref() {
-                let segs: Vec<String> = ep
-                    .path
-                    .segments
-                    .iter()
-                    .map(|s| s.ident.to_string())
-                    .collect();
+                let segs: Vec<String> = ep.path.segments.iter().map(|s| s.ident.to_string()).collect();
                 if segs.ends_with(&["Deserializer".to_string(), "from_str".to_string()]) {
                     *self.has_live_deserializer = true;
                 }
-                if self.in_while
-                    && segs
-                        .last()
-                        .is_some_and(|s| s == "sanitize_json_value_r4_inner")
-                {
+                if self.in_while && segs.last().is_some_and(|s| s == "sanitize_json_value_r4_inner") {
                     *self.has_cursor_loop = true;
                 }
             }
@@ -724,13 +685,11 @@ pub(crate) fn block_mut_u8_only_safe_bitmask_or_fill(
                     Expr::Path(_) => expr_mentions_mut_param(&init.expr, self.mut_params),
                     Expr::Reference(er) => {
                         er.mutability.is_some()
-                            && expr_base_ident(&er.expr)
-                                .is_some_and(|b| self.mut_params.iter().any(|p| p == &b))
+                            && expr_base_ident(&er.expr).is_some_and(|b| self.mut_params.iter().any(|p| p == &b))
                     }
                     Expr::Index(ei) => {
                         expr_is_range_or_slice_index(&ei.index)
-                            && expr_base_ident(&ei.expr)
-                                .is_some_and(|b| self.mut_params.iter().any(|p| p == &b))
+                            && expr_base_ident(&ei.expr).is_some_and(|b| self.mut_params.iter().any(|p| p == &b))
                     }
                     _ => false,
                 };
@@ -743,8 +702,7 @@ pub(crate) fn block_mut_u8_only_safe_bitmask_or_fill(
         fn visit_expr_reference(&mut self, er: &'a syn::ExprReference) {
             if er.mutability.is_some()
                 && matches!(unwrap_parens(&er.expr), Expr::Index(_))
-                && expr_base_ident(&er.expr)
-                    .is_some_and(|b| self.mut_params.iter().any(|p| p == &b))
+                && expr_base_ident(&er.expr).is_some_and(|b| self.mut_params.iter().any(|p| p == &b))
             {
                 self.bad = true;
             }
@@ -772,9 +730,7 @@ pub(crate) fn block_mut_u8_only_safe_bitmask_or_fill(
         fn visit_expr_binary(&mut self, eb: &'a syn::ExprBinary) {
             if matches!(
                 eb.op,
-                syn::BinOp::BitOrAssign(_)
-                    | syn::BinOp::BitAndAssign(_)
-                    | syn::BinOp::BitXorAssign(_)
+                syn::BinOp::BitOrAssign(_) | syn::BinOp::BitAndAssign(_) | syn::BinOp::BitXorAssign(_)
             ) && let Some(base) = expr_base_ident(&eb.left)
                 && self.mut_params.iter().any(|p| p == &base)
             {
@@ -888,9 +844,7 @@ pub(crate) fn is_genuine_validator_fn(
             && f.ret_type_str.as_deref() == Some("Result<bool,ReportError>"))
         || ((f.name == "flush_html_text_buf" || f.name == "flush_html_text_buf_with_origin")
             && f.mut_param_types == ["&mutVec<u8>"]
-            && f.ret_type_str
-                .as_deref()
-                .is_some_and(is_non_secret_error_result));
+            && f.ret_type_str.as_deref().is_some_and(is_non_secret_error_result));
     if f.has_exec_sink
         || f.has_io_sink
         || f.has_thread_spawn
@@ -913,10 +867,7 @@ pub(crate) fn is_genuine_validator_fn(
     let Some(ret) = f.ret_type_str.as_deref() else {
         return false;
     };
-    if f.name == "build"
-        && ret == "Option<Self>"
-        && f.callees.iter().any(|c| c == "analyze_cross_cell_segment")
-    {
+    if f.name == "build" && ret == "Option<Self>" && f.callees.iter().any(|c| c == "analyze_cross_cell_segment") {
         return true;
     }
     if !is_non_secret_error_result(ret) {
@@ -1013,9 +964,7 @@ pub(crate) fn is_genuine_validator_fn(
     if file_has_verified_validator && lv.calls_live_validator {
         return true;
     }
-    (lv.has_live_err
-        && lv.has_live_redacted
-        && (lv.has_live_keymaterial || lv.calls_live_validator))
+    (lv.has_live_err && lv.has_live_redacted && (lv.has_live_keymaterial || lv.calls_live_validator))
         || (matches!(
             f.name.as_str(),
             "verify_html_document_or_fragment"
@@ -1029,10 +978,7 @@ pub(crate) fn is_genuine_validator_fn(
 pub(crate) fn block_compact_text(block: &Block) -> String {
     let mut ser = AstTextSer::default();
     ser.visit_block(block);
-    ser.out
-        .chars()
-        .filter(|c| !c.is_ascii_whitespace())
-        .collect()
+    ser.out.chars().filter(|c| !c.is_ascii_whitespace()).collect()
 }
 
 #[derive(Default)]
@@ -1226,9 +1172,7 @@ pub(crate) fn eval_const_int(e: &Expr) -> Option<i128> {
             syn::Lit::Int(li) => li.base10_digits().parse::<i128>().ok(),
             _ => None,
         },
-        Expr::Unary(eu) if matches!(eu.op, syn::UnOp::Neg(_)) => {
-            eval_const_int(&eu.expr).and_then(|v| v.checked_neg())
-        }
+        Expr::Unary(eu) if matches!(eu.op, syn::UnOp::Neg(_)) => eval_const_int(&eu.expr).and_then(|v| v.checked_neg()),
         _ => None,
     }
 }
@@ -1239,9 +1183,7 @@ pub(crate) fn eval_const_bool(e: &Expr) -> Option<bool> {
             syn::Lit::Bool(lb) => Some(lb.value),
             _ => None,
         },
-        Expr::Unary(eu) if matches!(eu.op, syn::UnOp::Not(_)) => {
-            eval_const_bool(&eu.expr).map(|b| !b)
-        }
+        Expr::Unary(eu) if matches!(eu.op, syn::UnOp::Not(_)) => eval_const_bool(&eu.expr).map(|b| !b),
         Expr::Binary(eb) => match eb.op {
             syn::BinOp::And(_) => {
                 let l = eval_const_bool(&eb.left);
@@ -1269,8 +1211,7 @@ pub(crate) fn eval_const_bool(e: &Expr) -> Option<bool> {
                 if let (Some(a), Some(b)) = (eval_const_int(&eb.left), eval_const_int(&eb.right)) {
                     return Some(a == b);
                 }
-                if let (Some(a), Some(b)) = (eval_const_bool(&eb.left), eval_const_bool(&eb.right))
-                {
+                if let (Some(a), Some(b)) = (eval_const_bool(&eb.left), eval_const_bool(&eb.right)) {
                     return Some(a == b);
                 }
                 None
@@ -1279,8 +1220,7 @@ pub(crate) fn eval_const_bool(e: &Expr) -> Option<bool> {
                 if let (Some(a), Some(b)) = (eval_const_int(&eb.left), eval_const_int(&eb.right)) {
                     return Some(a != b);
                 }
-                if let (Some(a), Some(b)) = (eval_const_bool(&eb.left), eval_const_bool(&eb.right))
-                {
+                if let (Some(a), Some(b)) = (eval_const_bool(&eb.left), eval_const_bool(&eb.right)) {
                     return Some(a != b);
                 }
                 None
@@ -1350,8 +1290,7 @@ pub(crate) fn expr_is_replace_redacted_on_var(expr: &Expr, vars: &HashSet<String
             mc.method == "replace"
                 && mc.args.iter().nth(1).is_some_and(expr_has_redacted_lit)
                 && !matches!(unwrap_parens(&mc.receiver), Expr::Lit(_))
-                && (expr_refs_any_var(&mc.receiver, vars)
-                    || expr_is_replace_redacted_on_var(&mc.receiver, vars))
+                && (expr_refs_any_var(&mc.receiver, vars) || expr_is_replace_redacted_on_var(&mc.receiver, vars))
         }
         _ => false,
     }
@@ -1411,12 +1350,7 @@ pub(crate) fn expr_is_raw_tainted(
         }
         Expr::Call(call) => {
             if let Expr::Path(ep) = call.func.as_ref() {
-                let segs: Vec<String> = ep
-                    .path
-                    .segments
-                    .iter()
-                    .map(|s| s.ident.to_string())
-                    .collect();
+                let segs: Vec<String> = ep.path.segments.iter().map(|s| s.ident.to_string()).collect();
                 if let Some(last) = segs.last() {
                     if known_sanitizers.contains(last) {
                         return false;
@@ -1427,8 +1361,7 @@ pub(crate) fn expr_is_raw_tainted(
                 }
             }
             call.args.iter().any(|a| {
-                !matches!(unwrap_parens(a), Expr::Lit(_))
-                    && expr_is_raw_tainted(a, raw_tainted, known_sanitizers)
+                !matches!(unwrap_parens(a), Expr::Lit(_)) && expr_is_raw_tainted(a, raw_tainted, known_sanitizers)
             })
         }
         Expr::Macro(em) => {
@@ -1459,9 +1392,10 @@ pub(crate) fn block_has_raw_param_passthrough(
     known_validators: &HashSet<String>,
     allow_tag_gated: bool,
 ) -> bool {
-    let non_string_struct_ret = f.ret_type_str.as_deref().is_some_and(|r| {
-        !r.contains("String") && !r.contains("str") && !r.contains("Vec<u8>") && !r.contains("[u8]")
-    });
+    let non_string_struct_ret = f
+        .ret_type_str
+        .as_deref()
+        .is_some_and(|r| !r.contains("String") && !r.contains("str") && !r.contains("Vec<u8>") && !r.contains("[u8]"));
     let mut raw_tainted: HashSet<String> = f.param_names.iter().cloned().collect();
     let mut changed = true;
     while changed {
@@ -1501,18 +1435,11 @@ pub(crate) fn block_has_raw_param_passthrough(
             if cond_s.contains("contains_keymaterial") {
                 return true;
             }
-            if self
-                .known_validators
-                .iter()
-                .any(|v| contains_ident_word(&cond_s, v))
-                && cond_s.contains(".is_ok()")
-            {
+            if self.known_validators.iter().any(|v| contains_ident_word(&cond_s, v)) && cond_s.contains(".is_ok()") {
                 return true;
             }
             let then_c = block_compact_text(&ei.then_branch);
-            self.known_sanitizers
-                .iter()
-                .any(|s| contains_ident_word(&then_c, s))
+            self.known_sanitizers.iter().any(|s| contains_ident_word(&then_c, s))
                 || (cond_s.contains("serde_jsonfrom_strString")
                     && then_c.contains(&format!("{}(", self.own_fn_name))
                     && then_c.contains("!=inner"))

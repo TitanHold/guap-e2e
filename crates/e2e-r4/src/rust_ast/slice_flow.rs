@@ -1,10 +1,6 @@
 use super::*;
 
-pub(crate) fn block_is_genuine_primary_sanitizer(
-    block: &Block,
-    f: &FnInfo,
-    sets: &VerifiedWlanSets<'_>,
-) -> bool {
+pub(crate) fn block_is_genuine_primary_sanitizer(block: &Block, f: &FnInfo, sets: &VerifiedWlanSets<'_>) -> bool {
     let mut param_tainted: HashSet<String> = f.param_names.iter().cloned().collect();
     for stmt in &block.stmts {
         if let Stmt::Local(loc) = stmt
@@ -73,8 +69,7 @@ pub(crate) fn block_is_genuine_primary_sanitizer(
                 return;
             }
             let cond_s = expr_to_compact(&w.cond);
-            if cond_s.contains("find_opening_keymaterial_tag")
-                && while_body_emits_redacted_and_advances_cursor(&w.body)
+            if cond_s.contains("find_opening_keymaterial_tag") && while_body_emits_redacted_and_advances_cursor(&w.body)
             {
                 self.has_cursor_loop_redacted = true;
             }
@@ -90,10 +85,7 @@ pub(crate) fn block_is_genuine_primary_sanitizer(
             let cond_s = expr_to_compact(&ei.cond);
             if !self.in_discard_let
                 && ((cond_s.contains("find_opening_keymaterial_tag")
-                    && self
-                        .sets
-                        .tag_helpers
-                        .contains("find_opening_keymaterial_tag"))
+                    && self.sets.tag_helpers.contains("find_opening_keymaterial_tag"))
                     || (cond_s.contains("contains_keymaterial_tag")
                         && self.sets.tag_helpers.contains("contains_keymaterial_tag")))
                 && !cond_s.contains("is_empty")
@@ -161,8 +153,7 @@ pub(crate) fn block_is_genuine_primary_sanitizer(
     ) {
         return false;
     }
-    let has_html_sanitizer_gates =
-        vis.has_assert_clean && vis.has_sanitize_call && vis.has_redacted_lit;
+    let has_html_sanitizer_gates = vis.has_assert_clean && vis.has_sanitize_call && vis.has_redacted_lit;
     vis.has_cursor_loop_redacted
         || vis.has_replace_redacted
         || vis.has_tag_gated_redacted_return
@@ -262,11 +253,8 @@ pub(crate) fn block_is_valid_sanitizer_wrapper(
         }
         fn visit_local(&mut self, loc: &'a Local) {
             if let Some(init) = &loc.init {
-                let rhs_san = expr_calls_known_sanitizer_on_var(
-                    &init.expr,
-                    self.known_sanitizers,
-                    self.param_tainted,
-                ) || expr_refs_any_var(&init.expr, self.sanitized_vars);
+                let rhs_san = expr_calls_known_sanitizer_on_var(&init.expr, self.known_sanitizers, self.param_tainted)
+                    || expr_refs_any_var(&init.expr, self.sanitized_vars);
                 if rhs_san {
                     let mut ids = Vec::new();
                     collect_pat_idents(&loc.pat, &mut ids);
@@ -295,11 +283,8 @@ pub(crate) fn block_is_valid_sanitizer_wrapper(
             visit::visit_expr_method_call(self, mc);
         }
         fn visit_expr_assign(&mut self, ea: &'a syn::ExprAssign) {
-            if (expr_calls_known_sanitizer_on_var(
-                &ea.right,
-                self.known_sanitizers,
-                self.param_tainted,
-            ) || expr_refs_any_var(&ea.right, self.sanitized_vars))
+            if (expr_calls_known_sanitizer_on_var(&ea.right, self.known_sanitizers, self.param_tainted)
+                || expr_refs_any_var(&ea.right, self.sanitized_vars))
                 && let Some(base) = expr_base_ident(&ea.left)
                 && !base.starts_with('_')
                 && self.sanitized_vars.insert(base)
@@ -398,10 +383,10 @@ pub(crate) fn expr_calls_known_sanitizer_on_var(
             if let Expr::Path(ep) = call.func.as_ref()
                 && let Some(last) = ep.path.segments.last()
                 && self.known.contains(&last.ident.to_string())
-                && call.args.iter().any(|a| {
-                    !matches!(unwrap_parens(a), Expr::Lit(_))
-                        && expr_refs_any_var(a, self.param_tainted)
-                })
+                && call
+                    .args
+                    .iter()
+                    .any(|a| !matches!(unwrap_parens(a), Expr::Lit(_)) && expr_refs_any_var(a, self.param_tainted))
             {
                 self.hit = true;
             }
@@ -435,10 +420,7 @@ pub(crate) fn expr_has_redacted_lit(e: &Expr) -> bool {
 pub(crate) fn expr_to_compact(e: &Expr) -> String {
     let mut ser = AstTextSer::default();
     ser.visit_expr(e);
-    ser.out
-        .chars()
-        .filter(|c| !c.is_ascii_whitespace())
-        .collect()
+    ser.out.chars().filter(|c| !c.is_ascii_whitespace()).collect()
 }
 pub(crate) struct FlowChecker<'a> {
     pub(crate) f: &'a FnInfo,
@@ -475,10 +457,7 @@ impl<'a> FlowChecker<'a> {
     }
 
     pub(crate) fn is_verified_validator_call(&self, cond_s: &str) -> bool {
-        self.sets
-            .validators
-            .iter()
-            .any(|v| contains_ident_word(cond_s, v))
+        self.sets.validators.iter().any(|v| contains_ident_word(cond_s, v))
     }
 
     pub(crate) fn is_safe_slice_expr(&self, expr: &Expr) -> bool {
@@ -494,9 +473,7 @@ impl<'a> FlowChecker<'a> {
         }
 
         if self.in_redacted_ns_format
-            && (compact.contains("[ps..pe]")
-                || compact.contains("prefix")
-                || compact.contains("ns"))
+            && (compact.contains("[ps..pe]") || compact.contains("prefix") || compact.contains("ns"))
         {
             return true;
         }
@@ -511,8 +488,7 @@ impl<'a> FlowChecker<'a> {
         }
 
         if self.in_self_closing_if
-            && (compact.contains("[open_start..open_end]")
-                || compact.contains("[cursor..open_end]"))
+            && (compact.contains("[open_start..open_end]") || compact.contains("[cursor..open_end]"))
         {
             return true;
         }
@@ -521,27 +497,19 @@ impl<'a> FlowChecker<'a> {
             return true;
         }
 
-        if (self.in_validator_clean_if || self.in_safe_sanitizer_arg)
-            && !compact.contains("open_end..close")
-        {
+        if (self.in_validator_clean_if || self.in_safe_sanitizer_arg) && !compact.contains("open_end..close") {
             return true;
         }
 
         if self.is_html_frag_fn() {
-            if self.in_safe_strip_closure && (compact == "rest" || compact == "enc[1..enc.len()-1]")
-            {
+            if self.in_safe_strip_closure && (compact == "rest" || compact == "enc[1..enc.len()-1]") {
                 return true;
             }
-            if self.in_html_closing_slash_if
-                && self.in_html_open_tag_end_if
-                && compact.contains("[i..end]")
-            {
+            if self.in_html_closing_slash_if && self.in_html_open_tag_end_if && compact.contains("[i..end]") {
                 return true;
             }
             if self.in_html_bang_if
-                && (compact.contains("[i..i+rel+1]")
-                    || compact == "&bytes[i..]"
-                    || compact == "bytes[i..]")
+                && (compact.contains("[i..i+rel+1]") || compact == "&bytes[i..]" || compact == "bytes[i..]")
             {
                 return true;
             }
@@ -554,10 +522,7 @@ impl<'a> FlowChecker<'a> {
         }
 
         if self.f.name == "sanitize_html_tag_attributes_r4"
-            && (self
-                .sets
-                .tag_helpers
-                .contains("scan_unquoted_html_token_end")
+            && (self.sets.tag_helpers.contains("scan_unquoted_html_token_end")
                 || self.sets.all_fns.iter().any(|fn_i| {
                     fn_i.name == "scan_unquoted_html_token_end_cached"
                         && fn_i.ret_type_str.as_deref() == Some("usize")
@@ -580,10 +545,7 @@ impl<'a> FlowChecker<'a> {
 
         if self.f.name == "sanitize_json_substrings_and_mask"
             && self.has_live_deserializer_loop
-            && self
-                .sets
-                .sanitizers
-                .contains("sanitize_json_value_r4_inner")
+            && self.sets.sanitizers.contains("sanitize_json_value_r4_inner")
             && (compact.contains("[i..i+consumed]")
                 || compact.contains("[cursor..i]")
                 || compact.contains("[cursor..]")
@@ -611,10 +573,7 @@ impl<'a> Visit<'a> for FlowChecker<'a> {
     fn visit_expr_closure(&mut self, ec: &'a syn::ExprClosure) {
         let prev_strip = self.in_safe_strip_closure;
         if self.is_html_frag_fn()
-            && self
-                .sets
-                .sanitizers
-                .contains("sanitize_string_r4_inner_with_origin")
+            && self.sets.sanitizers.contains("sanitize_string_r4_inner_with_origin")
             && let Some(first_pat) = ec.inputs.first()
         {
             let mut ids = Vec::new();
@@ -659,9 +618,7 @@ impl<'a> Visit<'a> for FlowChecker<'a> {
         let prev_jtb = self.in_html_json_text_buf_if;
         let prev_ccc = self.in_clean_cross_cell_if;
 
-        if cond_s.contains("is_self_closing")
-            || (cond_s.contains("gt_pos") && cond_s.contains("b'/'"))
-        {
+        if cond_s.contains("is_self_closing") || (cond_s.contains("gt_pos") && cond_s.contains("b'/'")) {
             self.in_self_closing_if = true;
         }
         if cond_s.contains("open_end..close_tag_start") && cond_s.contains("[REDACTED]") {
@@ -671,10 +628,7 @@ impl<'a> Visit<'a> for FlowChecker<'a> {
             self.in_validator_clean_if = true;
         }
         let has_or = cond_s.contains("||");
-        if !has_or
-            && self.has_verified_cursor_loop
-            && cond_s.contains("clean_cross_cell_km_spans.get(")
-        {
+        if !has_or && self.has_verified_cursor_loop && cond_s.contains("clean_cross_cell_km_spans.get(") {
             self.in_clean_cross_cell_if = true;
         }
         if self.is_html_frag_fn() {
@@ -691,10 +645,7 @@ impl<'a> Visit<'a> for FlowChecker<'a> {
                 && cond_s.contains(".is_err()")
                 && (self.sets.validators.contains("check_html_tag_attributes")
                     || self.sets.tag_helpers.contains("check_html_tag_attributes")
-                    || self
-                        .sets
-                        .tag_helpers
-                        .contains("check_html_tag_attributes_with_depth"))
+                    || self.sets.tag_helpers.contains("check_html_tag_attributes_with_depth"))
             {
                 self.in_html_tag_attr_dirty_if = true;
             }
@@ -707,11 +658,7 @@ impl<'a> Visit<'a> for FlowChecker<'a> {
                 self.in_html_close_tag_if = true;
             }
             if (cond_s == "in_json_string" || (!has_or && cond_s == "bytes[i]!=b'<'"))
-                && self
-                    .f
-                    .callees
-                    .iter()
-                    .any(|c| self.sets.validators.contains(c))
+                && self.f.callees.iter().any(|c| self.sets.validators.contains(c))
             {
                 self.in_html_json_text_buf_if = true;
             }
@@ -719,11 +666,7 @@ impl<'a> Visit<'a> for FlowChecker<'a> {
             self.f.name.as_str(),
             "verify_html_document_or_fragment" | "verify_html_document_or_fragment_with_origin"
         ) && (cond_s == "in_json_string" || (!has_or && cond_s == "bytes[i]!=b'<'"))
-            && self
-                .f
-                .callees
-                .iter()
-                .any(|c| self.sets.validators.contains(c))
+            && self.f.callees.iter().any(|c| self.sets.validators.contains(c))
         {
             self.in_html_json_text_buf_if = true;
         }
@@ -748,10 +691,7 @@ impl<'a> Visit<'a> for FlowChecker<'a> {
             if ((self.is_verified_validator_call(&cond_s)
                 || (cond_s.contains("check_html_tag_attributes")
                     && (self.sets.tag_helpers.contains("check_html_tag_attributes")
-                        || self
-                            .sets
-                            .tag_helpers
-                            .contains("check_html_tag_attributes_with_depth"))))
+                        || self.sets.tag_helpers.contains("check_html_tag_attributes_with_depth"))))
                 && cond_s.contains(".is_err()"))
                 || cond_s.contains("name_raw_dirty")
                 || cond_s.contains("name_u003c_dirty")
@@ -814,15 +754,11 @@ impl<'a> Visit<'a> for FlowChecker<'a> {
         let full_compact = {
             let mut ser = AstTextSer::default();
             ser.visit_expr_method_call(mc);
-            ser.out
-                .chars()
-                .filter(|c| !c.is_ascii_whitespace())
-                .collect::<String>()
+            ser.out.chars().filter(|c| !c.is_ascii_whitespace()).collect::<String>()
         };
         let is_lower_byte_collect = m == "collect"
             && !receiver_has_chars_call(&mc.receiver)
-            && (recv_compact.contains("u8::to_ascii_lowercase")
-                || recv_compact.contains("u8to_ascii_lowercase"))
+            && (recv_compact.contains("u8::to_ascii_lowercase") || recv_compact.contains("u8to_ascii_lowercase"))
             && !full_compact.contains("::<String>");
         if matches!(
             m.as_str(),
@@ -879,8 +815,7 @@ impl<'a> Visit<'a> for FlowChecker<'a> {
                 && !self.f.has_exec_sink
                 && !self.f.has_thread_spawn
                 && !self.f.has_global_state_sink
-                && (compact_callee == "String::from_utf8"
-                    || compact_callee == "String::from_utf8_lossy");
+                && (compact_callee == "String::from_utf8" || compact_callee == "String::from_utf8_lossy");
             if (compact_callee == "String::from"
                 || compact_callee == "String::from_utf8"
                 || compact_callee == "String::from_utf8_lossy"
@@ -900,14 +835,12 @@ impl<'a> Visit<'a> for FlowChecker<'a> {
                     && (self.sets.sanitizers.contains(&lname)
                         || ((self.f.wlan_kind == Some(WlanHelperKind::Validator)
                             || self.is_html_frag_fn()
-                            || (self.f.wlan_kind == Some(WlanHelperKind::TagHelperFn)
-                                && self.is_non_secret_return))
+                            || (self.f.wlan_kind == Some(WlanHelperKind::TagHelperFn) && self.is_non_secret_return))
                             && self.sets.validators.contains(&lname)));
                 if verified_callee {
                     let prev = self.in_safe_sanitizer_arg;
                     for arg in &call.args {
-                        let has_ret_or_blk = matches!(unwrap_parens(arg), Expr::Block(_))
-                            || expr_contains_return(arg);
+                        let has_ret_or_blk = matches!(unwrap_parens(arg), Expr::Block(_)) || expr_contains_return(arg);
                         self.in_safe_sanitizer_arg = !has_ret_or_blk;
                         visit::visit_expr(self, arg);
                     }
@@ -954,16 +887,8 @@ impl<'a> Visit<'a> for FlowChecker<'a> {
                     self.check_sink_expr(arg);
                 }
             } else if !is_redacted_ns {
-                let compact_toks: String = tok_str
-                    .chars()
-                    .filter(|c| !c.is_ascii_whitespace())
-                    .collect();
-                if compact_toks.contains("..")
-                    || self
-                        .slice_vars
-                        .iter()
-                        .any(|sv| contains_ident_word(&tok_str, sv))
-                {
+                let compact_toks: String = tok_str.chars().filter(|c| !c.is_ascii_whitespace()).collect();
+                if compact_toks.contains("..") || self.slice_vars.iter().any(|sv| contains_ident_word(&tok_str, sv)) {
                     self.unsafe_found = true;
                 }
             }
@@ -1028,8 +953,7 @@ pub(crate) fn contains_unsafe_slice_flow_in_expr<'a>(expr: &'a Expr, fc: &FlowCh
                             | "trim_matches"
                             | "matches"
                             | "rmatches"
-                    ) || (m == "get"
-                        && mc.args.first().is_some_and(expr_is_range_or_slice_index))
+                    ) || (m == "get" && mc.args.first().is_some_and(expr_is_range_or_slice_index))
                         || (m == "collect" && receiver_has_chars_call(&mc.receiver)))
                         && !self.fc.is_safe_slice_expr(e)
                     {
@@ -1051,19 +975,12 @@ pub(crate) fn contains_unsafe_slice_flow_in_expr<'a>(expr: &'a Expr, fc: &FlowCh
             visit::visit_expr(self, e);
         }
     }
-    let mut sc = SubCheck {
-        fc,
-        unsafe_hit: false,
-    };
+    let mut sc = SubCheck { fc, unsafe_hit: false };
     sc.visit_expr(expr);
     sc.unsafe_hit
 }
 
-pub(crate) fn block_has_unsafe_wlan_slice_flow(
-    block: &Block,
-    f: &FnInfo,
-    sets: &VerifiedWlanSets<'_>,
-) -> bool {
+pub(crate) fn block_has_unsafe_wlan_slice_flow(block: &Block, f: &FnInfo, sets: &VerifiedWlanSets<'_>) -> bool {
     let mut slice_vars: HashSet<String> = HashSet::new();
     let mut trim_len_vars: HashSet<String> = HashSet::new();
     let mut cursor_vars: HashSet<String> = HashSet::new();
@@ -1085,10 +1002,7 @@ pub(crate) fn block_has_unsafe_wlan_slice_flow(
         && !f.has_thread_spawn
         && !f.has_global_state_sink
         && !has_dangerous_wlan_fn_verb(&f.name, true)
-        && !matches!(
-            f.name.as_str(),
-            "find_html_close_tag" | "check_html_tag_attributes"
-        )
+        && !matches!(f.name.as_str(), "find_html_close_tag" | "check_html_tag_attributes")
         && ((!f.has_mut_param
             && (tag_helper_struct_ret
                 || (f.name == "build"
@@ -1106,8 +1020,7 @@ pub(crate) fn block_has_unsafe_wlan_slice_flow(
                         | Some("(bool,bool)")
                         | Some("Option<(usize,TagSyntax,bool)>")
                 )))
-            || (f.name == "scan_unquoted_html_token_end_cached"
-                && f.ret_type_str.as_deref() == Some("usize"))
+            || (f.name == "scan_unquoted_html_token_end_cached" && f.ret_type_str.as_deref() == Some("usize"))
             || (f.name == "analyze_cross_cell_segment"
                 && f.ret_type_str.as_deref() == Some("(bool,bool)")
                 && f.mut_param_types == ["&mutVec<(usize,usize)>"])
@@ -1217,8 +1130,7 @@ pub(crate) fn block_has_unsafe_wlan_slice_flow(
     }
 
     if cursor_vars.contains("cursor") {
-        let has_detailed_cross_cell_spans =
-            block_compact_text(block).contains("mask_html_tags_for_json_scan_detailed");
+        let has_detailed_cross_cell_spans = block_compact_text(block).contains("mask_html_tags_for_json_scan_detailed");
         struct CursorChecker<'a> {
             in_km_while: bool,
             in_clean_cross_cell_if: bool,
@@ -1263,10 +1175,7 @@ pub(crate) fn block_has_unsafe_wlan_slice_flow(
                     let ce_ok = rhs == "ce" && self.in_clean_cross_cell_if;
                     if !self.in_km_while
                         || (!ce_ok
-                            && !matches!(
-                                rhs.as_str(),
-                                "after_name" | "open_end" | "close_end" | "close_tag_end"
-                            ))
+                            && !matches!(rhs.as_str(), "after_name" | "open_end" | "close_end" | "close_tag_end"))
                     {
                         *self.cursor_updates_safe = false;
                     }
@@ -1283,26 +1192,17 @@ pub(crate) fn block_has_unsafe_wlan_slice_flow(
         };
         cc.visit_block(block);
     }
-    let has_verified_cursor_loop =
-        cursor_vars.contains("cursor") && cursor_updates_safe && loop_emits_redacted;
-    let has_live_deserializer_loop = f.name == "sanitize_json_substrings_and_mask"
-        && block_has_live_deserializer_cursor_loop(block);
+    let has_verified_cursor_loop = cursor_vars.contains("cursor") && cursor_updates_safe && loop_emits_redacted;
+    let has_live_deserializer_loop =
+        f.name == "sanitize_json_substrings_and_mask" && block_has_live_deserializer_cursor_loop(block);
 
     let is_non_secret_return = (f.wlan_kind == Some(WlanHelperKind::Validator)
-        && f.ret_type_str
-            .as_deref()
-            .is_some_and(is_non_secret_error_result))
+        && f.ret_type_str.as_deref().is_some_and(is_non_secret_error_result))
         || (f.wlan_kind == Some(WlanHelperKind::TagHelperFn)
             && (matches!(
                 f.ret_type_str.as_deref(),
-                Some("bool")
-                    | Some("usize")
-                    | Some("Option<usize>")
-                    | Some("Option<(usize,usize)>")
-            ) || f
-                .ret_type_str
-                .as_deref()
-                .is_some_and(is_non_secret_error_result)));
+                Some("bool") | Some("usize") | Some("Option<usize>") | Some("Option<(usize,usize)>")
+            ) || f.ret_type_str.as_deref().is_some_and(is_non_secret_error_result)));
     let mut fc = FlowChecker {
         f,
         sets,
@@ -1387,11 +1287,7 @@ pub(crate) fn receiver_has_iter_or_split(expr: &Expr) -> bool {
     }
 }
 
-pub(crate) fn expr_is_or_derives_slice(
-    expr: &Expr,
-    slice_vars: &HashSet<String>,
-    sets: &VerifiedWlanSets<'_>,
-) -> bool {
+pub(crate) fn expr_is_or_derives_slice(expr: &Expr, slice_vars: &HashSet<String>, sets: &VerifiedWlanSets<'_>) -> bool {
     struct SliceHit<'a> {
         slice_vars: &'a HashSet<String>,
         sets: &'a VerifiedWlanSets<'a>,
@@ -1433,12 +1329,7 @@ pub(crate) fn expr_is_or_derives_slice(
                                 && !has_dangerous_wlan_fn_verb(&fn_i.name, true)
                                 && matches!(
                                     fn_i.ret_type_str.as_deref(),
-                                    Some(
-                                        "usize"
-                                            | "bool"
-                                            | "Option<usize>"
-                                            | "Option<(usize,usize)>"
-                                    )
+                                    Some("usize" | "bool" | "Option<usize>" | "Option<(usize,usize)>")
                                 )
                         });
                         if self.sets.sanitizers.contains(&lname)
@@ -1475,19 +1366,13 @@ pub(crate) fn expr_is_or_derives_slice(
                     }
                     if matches!(m.as_str(), "byte_offset" | "valid_up_to" | "error_len")
                         && !self.sets.all_fns.iter().any(|fn_i| {
-                            fn_i.name == m
-                                && !matches!(
-                                    fn_i.ret_type_str.as_deref(),
-                                    Some("usize" | "Option<usize>")
-                                )
+                            fn_i.name == m && !matches!(fn_i.ret_type_str.as_deref(), Some("usize" | "Option<usize>"))
                         })
                         && !matches!(unwrap_parens(&mc.receiver), Expr::Index(_) | Expr::Lit(_))
                     {
                         return;
                     }
-                    if matches!(m.as_str(), "find" | "rfind")
-                        && !receiver_has_iter_or_split(&mc.receiver)
-                    {
+                    if matches!(m.as_str(), "find" | "rfind") && !receiver_has_iter_or_split(&mc.receiver) {
                         return;
                     }
                 }
@@ -1599,10 +1484,7 @@ pub(crate) fn while_body_emits_redacted_and_advances_cursor(body: &Block) -> boo
         fn visit_expr_assign(&mut self, a: &'a syn::ExprAssign) {
             if expr_to_compact(&a.left) == "cursor" {
                 let rhs = expr_to_compact(&a.right);
-                if matches!(
-                    rhs.as_str(),
-                    "after_name" | "open_end" | "close_end" | "close_tag_end"
-                ) {
+                if matches!(rhs.as_str(), "after_name" | "open_end" | "close_end" | "close_tag_end") {
                     self.saw_cursor_assign = true;
                 }
             }

@@ -5,13 +5,10 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use guap_export::custody::{
-    CustodyLeaf, CustodyManifest, EdgeCaseFlag, MountVerification, sha256_hex, sha512_hex,
-    try_build_custody_manifest, verify_custody_manifest_strict,
+    CustodyLeaf, CustodyManifest, EdgeCaseFlag, MountVerification, sha256_hex, sha512_hex, try_build_custody_manifest,
+    verify_custody_manifest_strict,
 };
-use guap_mcp::{
-    ActionCommand, ActionRiskLevel, JsonRpcError, McpServerRegistry, McpToolError, PolicyGate,
-    PolicyMode,
-};
+use guap_mcp::{ActionCommand, ActionRiskLevel, JsonRpcError, McpServerRegistry, McpToolError, PolicyGate, PolicyMode};
 use guap_table::{GuapToolTargetMetadata, OperatingSystem, TargetMode, TargetProfile};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -75,17 +72,11 @@ fn find_or_build_guap_binary(root: &Path) -> Option<PathBuf> {
         return None;
     }
     let suffix = if cfg!(windows) { ".exe" } else { "" };
-    let debug = guap_dir
-        .join("target")
-        .join("debug")
-        .join(format!("guap{suffix}"));
+    let debug = guap_dir.join("target").join("debug").join(format!("guap{suffix}"));
     if debug.is_file() && is_guap_binary_fresh(root, &guap_dir, &debug) {
         return Some(debug);
     }
-    let release = guap_dir
-        .join("target")
-        .join("release")
-        .join(format!("guap{suffix}"));
+    let release = guap_dir.join("target").join("release").join(format!("guap{suffix}"));
     if release.is_file() && is_guap_binary_fresh(root, &guap_dir, &release) {
         return Some(release);
     }
@@ -100,11 +91,7 @@ fn find_or_build_guap_binary(root: &Path) -> Option<PathBuf> {
         "cargo build --offline -p guap-cli failed: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    assert!(
-        debug.is_file(),
-        "expected guap binary at {}",
-        debug.display()
-    );
+    assert!(debug.is_file(), "expected guap binary at {}", debug.display());
     Some(debug)
 }
 
@@ -154,8 +141,8 @@ fn tier1_sibling_metadata_json_target_mode_contract() {
         );
         let raw = std::fs::read_to_string(&meta_path)
             .unwrap_or_else(|e| panic!("failed reading {}: {e}", meta_path.display()));
-        let doc: Value = serde_json::from_str(&raw)
-            .unwrap_or_else(|e| panic!("invalid JSON in {}: {e}", meta_path.display()));
+        let doc: Value =
+            serde_json::from_str(&raw).unwrap_or_else(|e| panic!("invalid JSON in {}: {e}", meta_path.display()));
 
         // Suite-level GEMSTAGE1130 fields
         assert!(
@@ -175,9 +162,7 @@ fn tier1_sibling_metadata_json_target_mode_contract() {
             "{suite}/metadata.json missing suite-level offline_args"
         );
         assert!(
-            doc.get("requires_elevation_live")
-                .and_then(Value::as_bool)
-                .is_some(),
+            doc.get("requires_elevation_live").and_then(Value::as_bool).is_some(),
             "{suite}/metadata.json missing suite-level requires_elevation_live"
         );
         assert!(
@@ -185,11 +170,10 @@ fn tier1_sibling_metadata_json_target_mode_contract() {
             "{suite}/metadata.json missing suite-level unavailable_reason_offline key"
         );
 
-        let declared_count = doc
-            .get("mcp_tools_count")
-            .and_then(Value::as_u64)
-            .unwrap_or_else(|| panic!("{suite}/metadata.json missing mcp_tools_count"))
-            as usize;
+        let declared_count =
+            doc.get("mcp_tools_count")
+                .and_then(Value::as_u64)
+                .unwrap_or_else(|| panic!("{suite}/metadata.json missing mcp_tools_count")) as usize;
         let tools = doc
             .get("tools")
             .and_then(Value::as_array)
@@ -201,10 +185,7 @@ fn tier1_sibling_metadata_json_target_mode_contract() {
         );
 
         for tool in tools {
-            let tool_id = tool
-                .get("id")
-                .and_then(Value::as_str)
-                .unwrap_or("<unknown>");
+            let tool_id = tool.get("id").and_then(Value::as_str).unwrap_or("<unknown>");
             for req_key in [
                 "target_mode",
                 "supported_os",
@@ -218,10 +199,9 @@ fn tier1_sibling_metadata_json_target_mode_contract() {
                 );
             }
 
-            let meta: GuapToolTargetMetadata = serde_json::from_value(tool.clone())
-                .unwrap_or_else(|e| {
-                    panic!("{suite}/metadata.json tool '{tool_id}' failed GuapToolTargetMetadata deserialization: {e}")
-                });
+            let meta: GuapToolTargetMetadata = serde_json::from_value(tool.clone()).unwrap_or_else(|e| {
+                panic!("{suite}/metadata.json tool '{tool_id}' failed GuapToolTargetMetadata deserialization: {e}")
+            });
             assert!(
                 !meta.supported_os.is_empty(),
                 "{suite} tool '{tool_id}' has empty supported_os"
@@ -273,14 +253,8 @@ fn tier1_sibling_metadata_json_target_mode_contract() {
     }
 
     if validated_suites > 0 {
-        assert_eq!(
-            validated_suites, 10,
-            "expected all 10 sibling domain suites"
-        );
-        assert_eq!(
-            total_tools, 329,
-            "expected the complete 329-tool sibling catalog"
-        );
+        assert_eq!(validated_suites, 10, "expected all 10 sibling domain suites");
+        assert_eq!(total_tools, 329, "expected the complete 329-tool sibling catalog");
     }
 }
 
@@ -349,8 +323,8 @@ fn tier3_usb_forensics_refuses_every_mutating_sibling_action() {
         let meta_path = root.join(suite).join("metadata.json");
         let raw = std::fs::read_to_string(&meta_path)
             .unwrap_or_else(|e| panic!("failed reading {}: {e}", meta_path.display()));
-        let doc: Value = serde_json::from_str(&raw)
-            .unwrap_or_else(|e| panic!("invalid JSON in {}: {e}", meta_path.display()));
+        let doc: Value =
+            serde_json::from_str(&raw).unwrap_or_else(|e| panic!("invalid JSON in {}: {e}", meta_path.display()));
         let tools = doc["tools"]
             .as_array()
             .unwrap_or_else(|| panic!("{suite}/metadata.json missing tools array"));
@@ -440,10 +414,7 @@ fn tier2_forensic_lock_enforces_minus_32003_on_escalation_and_protected_roots() 
     // McpServerRegistry forensic lock enforcement via JSON-RPC
     let mut registry = McpServerRegistry::new_forensic_locked(vec![evidence_root.clone()]);
     assert_eq!(
-        registry
-            .try_set_policy(PolicyMode::AllowMutating)
-            .unwrap_err()
-            .code,
+        registry.try_set_policy(PolicyMode::AllowMutating).unwrap_err().code,
         JsonRpcError::POLICY_DENIED
     );
     registry.register_action(Arc::new(TestWriteAction {
@@ -501,10 +472,7 @@ fn tier2_forensic_lock_enforces_minus_32003_on_escalation_and_protected_roots() 
             }
         }))
         .unwrap();
-    assert_eq!(
-        cu_write_resp.pointer("/result/isError"),
-        Some(&json!(false))
-    );
+    assert_eq!(cu_write_resp.pointer("/result/isError"), Some(&json!(false)));
 }
 
 #[test]
@@ -651,8 +619,7 @@ fn tier4_s17_zero_write_evidence_integrity_and_write_separation() {
 
     let config_dir = evidence_root.join("Windows/System32/config");
     let evtx_dir = evidence_root.join("Windows/System32/winevt/Logs");
-    let chrome_dir =
-        evidence_root.join("Users/Examiner/AppData/Local/Google/Chrome/User Data/Default");
+    let chrome_dir = evidence_root.join("Users/Examiner/AppData/Local/Google/Chrome/User Data/Default");
     std::fs::create_dir_all(&config_dir).unwrap();
     std::fs::create_dir_all(&evtx_dir).unwrap();
     std::fs::create_dir_all(&chrome_dir).unwrap();

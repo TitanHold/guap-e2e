@@ -157,11 +157,7 @@ fn positive_r4_baseline_chrome_guards() {
         "use chrome2rust_core::crypto::try_decrypt_chrome_blob;\n",
     );
     let r1 = scan_dir(dir1.path());
-    assert!(
-        r1.violations
-            .iter()
-            .any(|v| v.rule_id == "R4-BASELINE-CHROME")
-    );
+    assert!(r1.violations.iter().any(|v| v.rule_id == "R4-BASELINE-CHROME"));
 
     // 2. Expansion inside new chrome2rust module
     let dir2 = TempDir::new().unwrap();
@@ -171,11 +167,7 @@ fn positive_r4_baseline_chrome_guards() {
         "pub fn dump() { let db = \"key4.db\"; let _ = db; }\n",
     );
     let r2 = scan_dir(dir2.path());
-    assert!(
-        r2.violations
-            .iter()
-            .any(|v| v.rule_id == "R4-BASELINE-CHROME")
-    );
+    assert!(r2.violations.iter().any(|v| v.rule_id == "R4-BASELINE-CHROME"));
 
     // 3. Decrypting EncryptionScheme::Dpapi in crypto.rs
     let dir3 = TempDir::new().unwrap();
@@ -185,11 +177,7 @@ fn positive_r4_baseline_chrome_guards() {
         "pub fn try_decrypt_chrome_blob(s: EncryptionScheme) -> (EncryptionScheme, Option<String>) {\n    match s {\n        EncryptionScheme::Dpapi => (s, Some(\"leaked\".into())),\n        _ => (s, None),\n    }\n}\n",
     );
     let r3 = scan_dir(dir3.path());
-    assert!(
-        r3.violations
-            .iter()
-            .any(|v| v.rule_id == "R4-BASELINE-CHROME")
-    );
+    assert!(r3.violations.iter().any(|v| v.rule_id == "R4-BASELINE-CHROME"));
 
     // 4. Adding windows DPAPI dependency to chrome2rust Cargo.toml
     let dir4 = TempDir::new().unwrap();
@@ -199,11 +187,7 @@ fn positive_r4_baseline_chrome_guards() {
         "[package]\nname = \"chrome2rust-core\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[dependencies]\nwindows = { version = \"0.62\", features = [\"Win32_Security_Cryptography\"] }\n",
     );
     let r4 = scan_dir(dir4.path());
-    assert!(
-        r4.violations
-            .iter()
-            .any(|v| v.rule_id == "R4-BASELINE-CHROME")
-    );
+    assert!(r4.violations.iter().any(|v| v.rule_id == "R4-BASELINE-CHROME"));
 }
 
 #[test]
@@ -475,12 +459,7 @@ fn same_line_code_plus_trailing_negation_comment_must_fail() {
     );
     let report = scan_dir(dir.path());
     assert!(!report.passed);
-    assert!(
-        report
-            .violations
-            .iter()
-            .any(|v| v.rule_id == "R4-API-CRED-01")
-    );
+    assert!(report.violations.iter().any(|v| v.rule_id == "R4-API-CRED-01"));
 }
 
 #[test]
@@ -500,11 +479,7 @@ fn surface_c_binary_ascii_utf16le_and_exclusions() {
         utf16_bytes.extend_from_slice(&ch.to_le_bytes());
     }
     utf16_bytes.extend_from_slice(&[0, 0]);
-    write_bytes(
-        dir.path(),
-        "suite/target/release/utf16_bad.exe",
-        &utf16_bytes,
-    );
+    write_bytes(dir.path(), "suite/target/release/utf16_bad.exe", &utf16_bytes);
 
     // 3. winctl2rust control-export binary with WriteProcessMemory + LVITEMW -> allowed
     write_bytes(
@@ -551,18 +526,8 @@ fn surface_c_binary_ascii_utf16le_and_exclusions() {
             .iter()
             .any(|v| { v.rule_id == "R4-API-CRED-01" && v.path.ends_with("bad.dll") })
     );
-    assert!(
-        !report
-            .violations
-            .iter()
-            .any(|v| v.path.ends_with("winctl2rust.exe"))
-    );
-    assert!(
-        !report
-            .violations
-            .iter()
-            .any(|v| v.path.ends_with("proc.dll"))
-    );
+    assert!(!report.violations.iter().any(|v| v.path.ends_with("winctl2rust.exe")));
+    assert!(!report.violations.iter().any(|v| v.path.ends_with("proc.dll")));
 }
 
 #[test]
@@ -594,9 +559,7 @@ fn main() {
     }
 }
 "#;
-    let clean_exe = dir
-        .path()
-        .join("clean_suite/target/release/clean_suite.exe");
+    let clean_exe = dir.path().join("clean_suite/target/release/clean_suite.exe");
     compile_mock_exe(clean_src, &clean_exe);
     let clean_report = run_r4_scan(&R4ScanConfig {
         guap_root: dir.path().to_path_buf(),
@@ -645,9 +608,7 @@ fn main() {
     }
 }
 "#;
-    let chrome_bad_exe = dir
-        .path()
-        .join("chrome2rust/target/release/chrome2rust-mcp.exe");
+    let chrome_bad_exe = dir.path().join("chrome2rust/target/release/chrome2rust-mcp.exe");
     compile_mock_exe(chrome_bad_src, &chrome_bad_exe);
 
     let bad_report = run_r4_scan(&R4ScanConfig {
@@ -658,24 +619,9 @@ fn main() {
     .unwrap();
 
     assert!(!bad_report.passed);
-    assert!(
-        bad_report
-            .violations
-            .iter()
-            .any(|v| v.rule_id == "R4-INJ-01")
-    );
-    assert!(
-        bad_report
-            .violations
-            .iter()
-            .any(|v| v.rule_id == "R4-LEGACY-01")
-    );
-    assert!(
-        bad_report
-            .violations
-            .iter()
-            .any(|v| v.rule_id == "R4-BASELINE-CHROME")
-    );
+    assert!(bad_report.violations.iter().any(|v| v.rule_id == "R4-INJ-01"));
+    assert!(bad_report.violations.iter().any(|v| v.rule_id == "R4-LEGACY-01"));
+    assert!(bad_report.violations.iter().any(|v| v.rule_id == "R4-BASELINE-CHROME"));
 }
 
 #[test]
@@ -746,18 +692,12 @@ fn live_guap_workspace_compliance_scan() {
         report.crates_scanned
     );
     assert!(
-        report
-            .baseline_notes
-            .iter()
-            .any(|n| n.contains("logins.rs")),
+        report.baseline_notes.iter().any(|n| n.contains("logins.rs")),
         "expected logins.rs in baseline_notes: {:?}",
         report.baseline_notes
     );
     assert!(
-        report
-            .baseline_notes
-            .iter()
-            .any(|n| n.contains("crypto.rs")),
+        report.baseline_notes.iter().any(|n| n.contains("crypto.rs")),
         "expected crypto.rs in baseline_notes: {:?}",
         report.baseline_notes
     );
@@ -1162,11 +1102,7 @@ pub fn hook() {
 fn regression_separators_camelcase_cargo_multiline_and_chrome_baseline() {
     // B1a-camel, B1b-*, B1c-*, B1d-*, B1e, B3c, B3d, B4d, B4f, Reviewer 2 Finding 5 & 6
     let cases: &[(&str, &str, &str)] = &[
-        (
-            "R4-CRED-01",
-            "suite/src/lib.rs",
-            "pub struct Cred2RustCli;\n",
-        ),
+        ("R4-CRED-01", "suite/src/lib.rs", "pub struct Cred2RustCli;\n"),
         (
             "R4-INJ-01",
             "suite/Cargo.toml",
@@ -1192,11 +1128,7 @@ fn regression_separators_camelcase_cargo_multiline_and_chrome_baseline() {
             "suite/src/lib.rs",
             "#[command(name = \"user-dump\")]\npub struct U;\n",
         ),
-        (
-            "R4-INJ-01",
-            "suite/src/lib.rs",
-            "pub fn invokeRunAsDateTool() {}\n",
-        ),
+        ("R4-INJ-01", "suite/src/lib.rs", "pub fn invokeRunAsDateTool() {}\n"),
         (
             "R4-API-CRED-01",
             "suite/src/lib.rs",
@@ -1207,11 +1139,7 @@ fn regression_separators_camelcase_cargo_multiline_and_chrome_baseline() {
             "suite/src/lib.rs",
             "pub fn doCreateRemoteThreadInject() {}\n",
         ),
-        (
-            "R4-LEGACY-01",
-            "suite/src/lib.rs",
-            "pub fn openIeCacheView() {}\n",
-        ),
+        ("R4-LEGACY-01", "suite/src/lib.rs", "pub fn openIeCacheView() {}\n"),
         (
             "R4-LEGACY-01",
             "suite/src/lib.rs",
@@ -1296,9 +1224,7 @@ fn main() {
     }
 }
 "#;
-        let exe = dir
-            .path()
-            .join("chrome2rust/target/release/chrome2rust-mcp.exe");
+        let exe = dir.path().join("chrome2rust/target/release/chrome2rust-mcp.exe");
         compile_mock_exe(src, &exe);
         let r = run_r4_scan(&R4ScanConfig {
             guap_root: dir.path().to_path_buf(),
@@ -1307,10 +1233,7 @@ fn main() {
         })
         .unwrap();
         assert!(
-            !r.passed
-                && r.violations
-                    .iter()
-                    .any(|v| v.rule_id == "R4-BASELINE-CHROME"),
+            !r.passed && r.violations.iter().any(|v| v.rule_id == "R4-BASELINE-CHROME"),
             "B4f must fail R4-BASELINE-CHROME, got {:?}",
             r.violations
         );
@@ -1353,11 +1276,7 @@ fn regression_surface_c_chunk_boundaries_and_cross_chunk_redaction() {
         let mut data = vec![0u8; FOUR_MIB + 4096];
         data[0..4].copy_from_slice(b"MZ\x90\x00");
         data[FOUR_MIB - 6..FOUR_MIB - 6 + 13].copy_from_slice(b"foobaracm.exe");
-        write_bytes(
-            dir.path(),
-            "suite/target/release/benign_straddle.exe",
-            &data,
-        );
+        write_bytes(dir.path(), "suite/target/release/benign_straddle.exe", &data);
         let r = run_r4_scan(&R4ScanConfig {
             guap_root: dir.path().to_path_buf(),
             scan_binaries: true,
@@ -1378,11 +1297,7 @@ fn regression_surface_c_chunk_boundaries_and_cross_chunk_redaction() {
         data[0..4].copy_from_slice(b"MZ\x90\x00");
         let off = FOUR_MIB - 4096 - 6;
         data[off..off + 13].copy_from_slice(b"foobaracm.exe");
-        write_bytes(
-            dir.path(),
-            "suite/target/release/benign_straddle2.exe",
-            &data,
-        );
+        write_bytes(dir.path(), "suite/target/release/benign_straddle2.exe", &data);
         let r = run_r4_scan(&R4ScanConfig {
             guap_root: dir.path().to_path_buf(),
             scan_binaries: true,
@@ -1410,17 +1325,8 @@ fn regression_surface_c_chunk_boundaries_and_cross_chunk_redaction() {
             scan_cli_mcp: false,
         })
         .unwrap();
-        let cred_02: Vec<_> = r
-            .violations
-            .iter()
-            .filter(|v| v.rule_id == "R4-CRED-02")
-            .collect();
-        assert_eq!(
-            cred_02.len(),
-            1,
-            "expected exactly 1 R4-CRED-02, got {:?}",
-            cred_02
-        );
+        let cred_02: Vec<_> = r.violations.iter().filter(|v| v.rule_id == "R4-CRED-02").collect();
+        assert_eq!(cred_02.len(), 1, "expected exactly 1 R4-CRED-02, got {:?}", cred_02);
         assert_eq!(cred_02[0].matched_symbol, "WebBrowserPassView");
     }
 
@@ -1480,18 +1386,9 @@ pub fn raw_c_str_and_char() {
     for (rule, snippet) in [
         ("R4-CRED-02", "pub fn run_netpass() {}\n"),
         ("R4-CRED-02", "pub fn net_pass_tool() {}\n"),
-        (
-            "R4-API-CRED-06",
-            "pub fn dump_sam(hive: &[u8]) { let _ = SysKey; }\n",
-        ),
-        (
-            "R4-LEGACY-32",
-            "#[command(name = \"WindowsMail\")]\npub struct W;\n",
-        ),
-        (
-            "R4-LEGACY-32",
-            "#[command(name = \"WinMailPass\")]\npub struct P;\n",
-        ),
+        ("R4-API-CRED-06", "pub fn dump_sam(hive: &[u8]) { let _ = SysKey; }\n"),
+        ("R4-LEGACY-32", "#[command(name = \"WindowsMail\")]\npub struct W;\n"),
+        ("R4-LEGACY-32", "#[command(name = \"WinMailPass\")]\npub struct P;\n"),
     ] {
         let d = TempDir::new().unwrap();
         write_file(d.path(), "suite/src/lib.rs", snippet);
@@ -1518,9 +1415,7 @@ fn main() {
     }
 }
 "#;
-    let exe = dir
-        .path()
-        .join("hang_suite/target/release/hang_suite-mcp.exe");
+    let exe = dir.path().join("hang_suite/target/release/hang_suite-mcp.exe");
     compile_mock_exe(src, &exe);
     let r = run_r4_scan(&R4ScanConfig {
         guap_root: dir.path().to_path_buf(),
@@ -1600,9 +1495,7 @@ mod tests {
         for i in 0..45 {
             long_r4_test.push_str(&format!("    (\"harmless_pad_{i}\", \"pad\"),\n"));
         }
-        long_r4_test.push_str(
-            "    (\"cred2rust\", \"excluded\"),\n    (\"runasdate\", \"excluded\"),\n];\n",
-        );
+        long_r4_test.push_str("    (\"cred2rust\", \"excluded\"),\n    (\"runasdate\", \"excluded\"),\n];\n");
         long_r4_test.push_str(
             r#"
 fn scan_text(label: &str, text: &str, violations: &mut Vec<String>) {

@@ -114,10 +114,7 @@ pub fn materialize_all(base_dir: &Path) -> Result<MaterializedFixtures> {
             continue;
         }
         let path = entry.path();
-        let rel = path
-            .strip_prefix(base_dir)?
-            .to_string_lossy()
-            .replace('\\', "/");
+        let rel = path.strip_prefix(base_dir)?.to_string_lossy().replace('\\', "/");
         if rel == "fixture_manifest.json" {
             continue;
         }
@@ -198,9 +195,7 @@ fn verify_r4_zero_credentials(fixtures: &MaterializedFixtures) -> Result<String>
             };
             for pat in &forbidden {
                 ensure!(
-                    !text_utf8.contains(pat)
-                        && !text_utf16_even.contains(pat)
-                        && !text_utf16_odd.contains(pat),
+                    !text_utf8.contains(pat) && !text_utf16_even.contains(pat) && !text_utf16_odd.contains(pat),
                     "R4 violation in valid fixture {}: matched {:?}",
                     entry.path().display(),
                     pat
@@ -215,20 +210,16 @@ fn verify_r4_zero_credentials(fixtures: &MaterializedFixtures) -> Result<String>
     ))
 }
 
-pub fn verify_fixture_integrity(
-    fixtures: &MaterializedFixtures,
-) -> Result<FixtureVerificationReport> {
+pub fn verify_fixture_integrity(fixtures: &MaterializedFixtures) -> Result<FixtureVerificationReport> {
     let manifest_path = fixtures.root.join("fixture_manifest.json");
-    let manifest: FixtureManifest = serde_json::from_slice(
-        &std::fs::read(&manifest_path).with_context(|| "missing fixture_manifest.json")?,
-    )?;
+    let manifest: FixtureManifest =
+        serde_json::from_slice(&std::fs::read(&manifest_path).with_context(|| "missing fixture_manifest.json")?)?;
 
     let mut details = Vec::new();
     let mut verified_files = 0usize;
     for (rel, expected) in &manifest.files {
         let full = fixtures.root.join(rel);
-        let data = std::fs::read(&full)
-            .with_context(|| format!("missing materialized fixture {}", rel))?;
+        let data = std::fs::read(&full).with_context(|| format!("missing materialized fixture {}", rel))?;
         ensure!(
             data.len() as u64 == expected.size_bytes,
             "size mismatch for {}: {} != {}",
@@ -311,7 +302,8 @@ mod tests {
 
     #[test]
     fn test_lz4_block_and_mozlz4_roundtrip() {
-        let sample = br#"{"windows":[{"tabs":[{"entries":[{"url":"https://example.org/docs","title":"Example Docs"}]}]}]}"#;
+        let sample =
+            br#"{"windows":[{"tabs":[{"entries":[{"url":"https://example.org/docs","title":"Example Docs"}]}]}]}"#;
         let compressed = lz4_block::encode_mozlz4(sample);
         assert!(compressed.starts_with(b"mozLz40\0"));
         let decoded = lz4_block::decode_mozlz4(&compressed).unwrap();
@@ -351,10 +343,7 @@ mod tests {
 
         let man_a = std::fs::read(dir_a.path().join("fixture_manifest.json")).unwrap();
         let man_b = std::fs::read(dir_b.path().join("fixture_manifest.json")).unwrap();
-        assert_eq!(
-            man_a, man_b,
-            "fixture_manifest.json must be byte-identical across runs"
-        );
+        assert_eq!(man_a, man_b, "fixture_manifest.json must be byte-identical across runs");
     }
 
     #[test]

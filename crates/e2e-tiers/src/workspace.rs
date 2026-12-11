@@ -55,14 +55,9 @@ pub fn truncate_preview(s: &str, max_chars: usize) -> String {
     }
 }
 
-pub fn run_command_with_timeout(
-    cmd: &mut Command,
-    timeout: Duration,
-) -> anyhow::Result<CommandOutput> {
+pub fn run_command_with_timeout(cmd: &mut Command, timeout: Duration) -> anyhow::Result<CommandOutput> {
     let start = Instant::now();
-    cmd.stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+    cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
 
     let mut child = cmd
         .spawn()
@@ -92,11 +87,7 @@ pub fn run_command_with_timeout(
                     let _ = child.wait();
                     let _ = out_handle.join();
                     let _ = err_handle.join();
-                    bail!(
-                        "command {:?} timed out after {:?}",
-                        cmd.get_program(),
-                        timeout
-                    );
+                    bail!("command {:?} timed out after {:?}", cmd.get_program(), timeout);
                 }
                 std::thread::sleep(Duration::from_millis(10));
             }
@@ -228,18 +219,16 @@ impl WorkspaceSession {
                     return Ok(None);
                 };
                 let cli_pkg = format!("{bin_name}-cli");
-                let build_res = if ws_dir
-                    .join("crates")
-                    .join(&cli_pkg)
-                    .join("Cargo.toml")
-                    .is_file()
-                {
+                let build_res = if ws_dir.join("crates").join(&cli_pkg).join("Cargo.toml").is_file() {
                     let mut cmd = Command::new("cargo");
                     // Binaries are always looked up under `<workspace>/target`, so build there
                     // even when the caller exports a shared CARGO_TARGET_DIR.
-                    cmd.current_dir(&ws_dir)
-                        .env_remove("CARGO_TARGET_DIR")
-                        .args(["build", "--offline", "-p", &cli_pkg]);
+                    cmd.current_dir(&ws_dir).env_remove("CARGO_TARGET_DIR").args([
+                        "build",
+                        "--offline",
+                        "-p",
+                        &cli_pkg,
+                    ]);
                     let out = run_command_with_timeout(&mut cmd, CARGO_TIMEOUT);
                     match out {
                         Ok(o) if o.success() => Ok(()),
@@ -286,11 +275,7 @@ impl WorkspaceSession {
         Ok(resolved)
     }
 
-    pub fn run_cli(
-        &mut self,
-        ws: TargetWorkspace,
-        args: &[&str],
-    ) -> anyhow::Result<Option<CommandOutput>> {
+    pub fn run_cli(&mut self, ws: TargetWorkspace, args: &[&str]) -> anyhow::Result<Option<CommandOutput>> {
         self.run_cli_with_env(ws, args, &[])
     }
 
@@ -313,11 +298,7 @@ impl WorkspaceSession {
         Ok(Some(out))
     }
 
-    pub fn run_cli_raw(
-        &mut self,
-        ws: TargetWorkspace,
-        args: &[&str],
-    ) -> anyhow::Result<Option<CommandOutput>> {
+    pub fn run_cli_raw(&mut self, ws: TargetWorkspace, args: &[&str]) -> anyhow::Result<Option<CommandOutput>> {
         let Some(bin) = self.resolve_binary(ws)? else {
             return Ok(None);
         };
@@ -351,16 +332,11 @@ impl WorkspaceSession {
         Ok(Some(out.stdout))
     }
 
-    pub fn cached_help_for_prefix(
-        &mut self,
-        ws: TargetWorkspace,
-        prefix: &[&str],
-    ) -> anyhow::Result<Option<String>> {
+    pub fn cached_help_for_prefix(&mut self, ws: TargetWorkspace, prefix: &[&str]) -> anyhow::Result<Option<String>> {
         if prefix.is_empty() {
             return self.cached_help(ws);
         }
-        let key: (TargetWorkspace, Vec<String>) =
-            (ws, prefix.iter().map(|s| (*s).to_string()).collect());
+        let key: (TargetWorkspace, Vec<String>) = (ws, prefix.iter().map(|s| (*s).to_string()).collect());
         if let Some(cached) = self.help_prefix_cache.get(&key) {
             return match cached {
                 Ok(text) => Ok(Some(text.clone())),
@@ -387,10 +363,7 @@ impl WorkspaceSession {
         Ok(Some(out.stdout))
     }
 
-    pub fn cached_mcp_tools(
-        &mut self,
-        ws: TargetWorkspace,
-    ) -> anyhow::Result<Option<Vec<serde_json::Value>>> {
+    pub fn cached_mcp_tools(&mut self, ws: TargetWorkspace) -> anyhow::Result<Option<Vec<serde_json::Value>>> {
         if let Some(cached) = self.tools_cache.get(&ws) {
             return match cached {
                 Ok(v) => Ok(Some(v.clone())),
@@ -410,24 +383,18 @@ impl WorkspaceSession {
             self.tools_cache.insert(ws, Err(msg.clone()));
             bail!("{msg}");
         }
-        let parsed: serde_json::Value =
-            serde_json::from_str(out.stdout.trim()).with_context(|| {
-                format!(
-                    "{} mcp --tools did not emit valid JSON: {}",
-                    ws.dir_name(),
-                    truncate_preview(&out.stdout, 300)
-                )
-            })?;
+        let parsed: serde_json::Value = serde_json::from_str(out.stdout.trim()).with_context(|| {
+            format!(
+                "{} mcp --tools did not emit valid JSON: {}",
+                ws.dir_name(),
+                truncate_preview(&out.stdout, 300)
+            )
+        })?;
         let arr = parsed
             .as_array()
             .cloned()
             .or_else(|| parsed.get("tools").and_then(|t| t.as_array()).cloned())
-            .with_context(|| {
-                format!(
-                    "{} mcp --tools JSON must be an array or {{tools:[...]}}",
-                    ws.dir_name()
-                )
-            })?;
+            .with_context(|| format!("{} mcp --tools JSON must be an array or {{tools:[...]}}", ws.dir_name()))?;
         self.tools_cache.insert(ws, Ok(arr.clone()));
         Ok(Some(arr))
     }
@@ -436,10 +403,7 @@ impl WorkspaceSession {
         let mut cmd = Command::new("cargo");
         cmd.current_dir(dir).args(args);
         let out = run_command_with_timeout(&mut cmd, CARGO_TIMEOUT)?;
-        assert_no_panic(
-            &format!("cargo {} in {}", args.join(" "), dir.display()),
-            &out,
-        )?;
+        assert_no_panic(&format!("cargo {} in {}", args.join(" "), dir.display()), &out)?;
         Ok(out)
     }
 

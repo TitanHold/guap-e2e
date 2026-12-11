@@ -1,11 +1,10 @@
 use std::sync::Arc;
 
 use guap_table::{
-    ApprovalCardViewModel, ApprovalStatus, CellValue, ColumnDef, ColumnType, DiffKind,
-    ForensicCaseLock, GuapQuery, GuapShellAction, GuapShellMode, GuapShellState,
-    InMemoryTableProvider, RollbackContract, Row, SuiteWorkbenchHost, TableData, TableProvider,
-    TableProvidersWorkbenchHost, TableSchema, TableSnapshot, TableTextCompare, TargetEnvironment,
-    UiPolicyPosture,
+    ApprovalCardViewModel, ApprovalStatus, CellValue, ColumnDef, ColumnType, DiffKind, ForensicCaseLock, GuapQuery,
+    GuapShellAction, GuapShellMode, GuapShellState, InMemoryTableProvider, RollbackContract, Row, SuiteWorkbenchHost,
+    TableData, TableProvider, TableProvidersWorkbenchHost, TableSchema, TableSnapshot, TableTextCompare,
+    TargetEnvironment, UiPolicyPosture,
 };
 
 fn sample_process_snapshot(rows: Vec<(u64, u64, &str)>) -> TableSnapshot {
@@ -19,12 +18,7 @@ fn sample_process_snapshot(rows: Vec<(u64, u64, &str)>) -> TableSnapshot {
     );
     let row_vec: Vec<Row> = rows
         .into_iter()
-        .map(|(id, pid, name)| {
-            Row::new(
-                id,
-                vec![CellValue::Uint(pid), CellValue::Text(name.to_string())],
-            )
-        })
+        .map(|(id, pid, name)| Row::new(id, vec![CellValue::Uint(pid), CellValue::Text(name.to_string())]))
         .collect();
     let total = row_vec.len();
     TableSnapshot {
@@ -72,29 +66,21 @@ fn sample_approval_cards() -> Vec<ApprovalCardViewModel> {
 
 #[test]
 fn forensic_case_lock_forces_readonly_and_refuses_approve_card() {
-    let mut state = GuapShellState::new(
-        GuapShellMode::FlagshipAppliance,
-        "guap",
-        UiPolicyPosture::AllowMutating,
-    );
+    let mut state = GuapShellState::new(GuapShellMode::FlagshipAppliance, "guap", UiPolicyPosture::AllowMutating);
     state.approval_cards = sample_approval_cards();
 
-    state.dispatch(GuapShellAction::ToggleForensicCaseLock(Some(
-        ForensicCaseLock {
-            enabled: true,
-            case_id: "CASE-2026-001".to_string(),
-            evidence_id: "EV-USB-01".to_string(),
-            examiner: "examiner".to_string(),
-            bates_prefix: Some("GUAP-".to_string()),
-        },
-    )));
+    state.dispatch(GuapShellAction::ToggleForensicCaseLock(Some(ForensicCaseLock {
+        enabled: true,
+        case_id: "CASE-2026-001".to_string(),
+        evidence_id: "EV-USB-01".to_string(),
+        examiner: "examiner".to_string(),
+        bates_prefix: Some("GUAP-".to_string()),
+    })));
 
     assert_eq!(state.policy_posture, UiPolicyPosture::ReadOnlyOnly);
     assert_eq!(state.effective_policy(), UiPolicyPosture::ReadOnlyOnly);
 
-    state.dispatch(GuapShellAction::SetPolicyPosture(
-        UiPolicyPosture::AllowMutating,
-    ));
+    state.dispatch(GuapShellAction::SetPolicyPosture(UiPolicyPosture::AllowMutating));
     assert_eq!(state.effective_policy(), UiPolicyPosture::ReadOnlyOnly);
     assert!(
         state
@@ -107,10 +93,7 @@ fn forensic_case_lock_forces_readonly_and_refuses_approve_card() {
         card_id: "card-reversible".to_string(),
         typed_confirmation: None,
     });
-    assert_eq!(
-        state.approval_cards[0].status,
-        ApprovalStatus::RefusedReadOnlyLock
-    );
+    assert_eq!(state.approval_cards[0].status, ApprovalStatus::RefusedReadOnlyLock);
     assert!(
         state
             .status_banner
@@ -122,10 +105,7 @@ fn forensic_case_lock_forces_readonly_and_refuses_approve_card() {
         card_id: "card-irreversible".to_string(),
         typed_confirmation: Some("bootloader".to_string()),
     });
-    assert_eq!(
-        state.approval_cards[1].status,
-        ApprovalStatus::RefusedReadOnlyLock
-    );
+    assert_eq!(state.approval_cards[1].status, ApprovalStatus::RefusedReadOnlyLock);
 }
 
 #[test]
@@ -171,10 +151,7 @@ fn irreversible_confirm_token_rejects_mismatch_and_executes_exact_match() {
     });
     assert!(matches!(
         state.approval_cards[1].status,
-        ApprovalStatus::Executed {
-            can_undo: false,
-            ..
-        }
+        ApprovalStatus::Executed { can_undo: false, .. }
     ));
 
     state.dispatch(GuapShellAction::UndoExecutedCard {
@@ -182,10 +159,7 @@ fn irreversible_confirm_token_rejects_mismatch_and_executes_exact_match() {
     });
     assert!(matches!(
         state.approval_cards[1].status,
-        ApprovalStatus::Executed {
-            can_undo: false,
-            ..
-        }
+        ApprovalStatus::Executed { can_undo: false, .. }
     ));
 }
 
@@ -216,8 +190,7 @@ fn toggle_pin_baseline_computes_deterministic_added_removed_modified_diffs() {
     assert_eq!(state.row_diff_kind(0), Some(DiffKind::Modified));
     assert_eq!(state.row_diff_kind(1), Some(DiffKind::Added));
 
-    let direct_diff =
-        TableTextCompare::diff(&baseline.data, &updated.data, &["pid".to_string()]).unwrap();
+    let direct_diff = TableTextCompare::diff(&baseline.data, &updated.data, &["pid".to_string()]).unwrap();
     assert_eq!(direct_diff.summary, diff.summary);
     assert!(
         direct_diff
@@ -254,10 +227,7 @@ fn table_providers_workbench_host_groups_providers_and_stages_irreversible_token
             "adb.devices",
             "Connected ADB Devices",
             adb_schema,
-            vec![Row::new(
-                1,
-                vec![CellValue::Text("emulator-5554".to_string())],
-            )],
+            vec![Row::new(1, vec![CellValue::Text("emulator-5554".to_string())])],
         )),
         Arc::new(InMemoryTableProvider::new(
             "fastboot.vars",
@@ -295,11 +265,7 @@ fn table_providers_workbench_host_groups_providers_and_stages_irreversible_token
     assert_eq!(tree[2].tools[0].tool_id, "device_summary");
 
     let snap = host
-        .execute_readonly_table(
-            "adb.devices",
-            &GuapQuery::new(),
-            &TargetEnvironment::LiveHost,
-        )
+        .execute_readonly_table("adb.devices", &GuapQuery::new(), &TargetEnvironment::LiveHost)
         .expect("adb.devices snapshot");
     assert_eq!(snap.data.rows.len(), 1);
     assert_eq!(snap.cli_preview, "android2rust adb.devices");
@@ -317,8 +283,5 @@ fn table_providers_workbench_host_groups_providers_and_stages_irreversible_token
     let rev_card = host
         .stage_mutating_action("adb_pull_logs", r#"{"dest":"custody"}"#)
         .expect("reversible card staged");
-    assert!(matches!(
-        rev_card.rollback,
-        RollbackContract::ReversibleSnapshot { .. }
-    ));
+    assert!(matches!(rev_card.rollback, RollbackContract::ReversibleSnapshot { .. }));
 }

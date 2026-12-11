@@ -3,9 +3,7 @@ use std::process::Command;
 use std::time::SystemTime;
 
 use e2e_fixtures::materialize_all;
-use e2e_tiers::export_verify::{
-    verify_csv_formula_neutralization_min_rows, verify_custody_manifest,
-};
+use e2e_tiers::export_verify::{verify_csv_formula_neutralization_min_rows, verify_custody_manifest};
 use e2e_tiers::mcp_client::McpSession;
 use e2e_tiers::{TargetWorkspace, Tier, TierRunConfig, run_tiers};
 use serde_json::{Value, json};
@@ -70,10 +68,7 @@ fn guap_root() -> PathBuf {
 
 fn find_or_build_binary(root: &Path, ws_dir: &Path, bin_name: &str, pkg: &str) -> PathBuf {
     let suffix = if cfg!(windows) { ".exe" } else { "" };
-    let debug = ws_dir
-        .join("target")
-        .join("debug")
-        .join(format!("{bin_name}{suffix}"));
+    let debug = ws_dir.join("target").join("debug").join(format!("{bin_name}{suffix}"));
     if debug.is_file() && is_ws_binary_fresh(root, ws_dir, &debug) {
         return debug;
     }
@@ -104,10 +99,7 @@ fn find_or_build_binary(root: &Path, ws_dir: &Path, bin_name: &str, pkg: &str) -
 fn test_live_smoke_guap_kit_unbuilt_and_built_suites_via_run_tiers() {
     let root = guap_root();
     if !root.join("guap-kit/Cargo.toml").is_file() {
-        eprintln!(
-            "Skipping live smoke: GUAP repo not found at {}",
-            root.display()
-        );
+        eprintln!("Skipping live smoke: GUAP repo not found at {}", root.display());
         return;
     }
 
@@ -129,11 +121,7 @@ fn test_live_smoke_guap_kit_unbuilt_and_built_suites_via_run_tiers() {
         .filter(|r| !r.passed && !r.skipped)
         .map(|r| format!("{}: {}", r.id, r.message))
         .collect();
-    assert!(
-        kit_fails.is_empty(),
-        "GuapKit failures:\n{}",
-        kit_fails.join("\n")
-    );
+    assert!(kit_fails.is_empty(), "GuapKit failures:\n{}", kit_fails.join("\n"));
     assert!(
         kit_report.passed >= 6,
         "Expected GuapKit static+meta checks to pass, got {}",
@@ -235,10 +223,7 @@ fn appliance_and_robocopy_live_smoke() {
 
     // 1) robocopy2rust CLI mcp --tools + live MCP JSON-RPC contract
     let robo_bin = find_or_build_binary(&root, &robo_dir, "robocopy2rust", "robocopy2rust-cli");
-    let robo_tools_out = Command::new(&robo_bin)
-        .args(["mcp", "--tools"])
-        .output()
-        .unwrap();
+    let robo_tools_out = Command::new(&robo_bin).args(["mcp", "--tools"]).output().unwrap();
     assert!(
         robo_tools_out.status.success(),
         "robocopy2rust mcp --tools failed: {}",
@@ -249,20 +234,14 @@ fn appliance_and_robocopy_live_smoke() {
     for t in &robo_tools {
         let ann = t.get("annotations").and_then(Value::as_object).unwrap();
         assert!(ann.get("readOnlyHint").and_then(Value::as_bool).is_some());
-        assert!(
-            ann.get("destructiveHint")
-                .and_then(Value::as_bool)
-                .is_some()
-        );
+        assert!(ann.get("destructiveHint").and_then(Value::as_bool).is_some());
     }
 
     let mut robo_mcp = McpSession::spawn(&robo_bin, &["mcp"], &[]).unwrap();
     robo_mcp.initialize().unwrap();
     let robo_listed = robo_mcp.tools_list().unwrap();
     assert_eq!(robo_listed.len(), 9);
-    let presets_resp = robo_mcp
-        .tools_call("robocopy2rust_presets", json!({}))
-        .unwrap();
+    let presets_resp = robo_mcp.tools_call("robocopy2rust_presets", json!({})).unwrap();
     assert_eq!(presets_resp["result"]["isError"], json!(false));
     let bad_json = robo_mcp.send_raw_line_and_read("{bad json").unwrap();
     assert_eq!(bad_json.pointer("/error/code"), Some(&json!(-32700)));
@@ -270,9 +249,7 @@ fn appliance_and_robocopy_live_smoke() {
         .tools_call("robocopy2rust_presets", json!("not_object"))
         .unwrap();
     assert_eq!(bad_args.pointer("/error/code"), Some(&json!(-32602)));
-    let unknown_tool = robo_mcp
-        .tools_call("__nonexistent_robo_tool", json!({}))
-        .unwrap();
+    let unknown_tool = robo_mcp.tools_call("__nonexistent_robo_tool", json!({})).unwrap();
     assert_eq!(unknown_tool.pointer("/error/code"), Some(&json!(-32601)));
     let safety_resp = robo_mcp
         .tools_call(
@@ -315,14 +292,7 @@ fn appliance_and_robocopy_live_smoke() {
     assert!(st_val.get("suites").is_some());
 
     let suites_csv = Command::new(&guap_bin)
-        .args([
-            "--offline",
-            "--state-dir",
-            &state_str,
-            "suites",
-            "--format",
-            "csv",
-        ])
+        .args(["--offline", "--state-dir", &state_str, "suites", "--format", "csv"])
         .output()
         .unwrap();
     assert!(
@@ -348,12 +318,7 @@ fn appliance_and_robocopy_live_smoke() {
         assert!(t.get("annotations").and_then(Value::as_object).is_some());
     }
 
-    let mut guap_mcp = McpSession::spawn(
-        &guap_bin,
-        &["--offline", "--state-dir", &state_str, "mcp"],
-        &[],
-    )
-    .unwrap();
+    let mut guap_mcp = McpSession::spawn(&guap_bin, &["--offline", "--state-dir", &state_str, "mcp"], &[]).unwrap();
     guap_mcp.initialize().unwrap();
     assert_eq!(guap_mcp.tools_list().unwrap().len(), 6);
     let host_summary = guap_mcp.tools_call("guap_host_summary", json!({})).unwrap();
@@ -363,10 +328,7 @@ fn appliance_and_robocopy_live_smoke() {
         .unwrap();
     assert_eq!(find_tools["result"]["isError"], json!(false));
     let mut_blocked = guap_mcp
-        .tools_call(
-            "guap_call_readonly",
-            json!({ "tool": "sys2rust/hw_service_control" }),
-        )
+        .tools_call("guap_call_readonly", json!({ "tool": "sys2rust/hw_service_control" }))
         .unwrap();
     assert_eq!(mut_blocked.pointer("/error/code"), Some(&json!(-32003)));
     let staged = guap_mcp
@@ -526,11 +488,7 @@ fn all_suites_mcp_annotations_and_jsonrpc_contract() {
         sess.initialize().unwrap();
 
         let tools = sess.tools_list().unwrap();
-        assert_eq!(
-            tools.len(),
-            expected_total,
-            "{dir_name} tool count mismatch"
-        );
+        assert_eq!(tools.len(), expected_total, "{dir_name} tool count mismatch");
         let mut ro_count = 0usize;
         let mut mut_count = 0usize;
         for t in &tools {
@@ -541,13 +499,9 @@ fn all_suites_mcp_annotations_and_jsonrpc_contract() {
             let ro = ann
                 .get("readOnlyHint")
                 .and_then(Value::as_bool)
-                .unwrap_or_else(|| {
-                    panic!("{dir_name} tool '{}' missing bool readOnlyHint", t["name"])
-                });
+                .unwrap_or_else(|| panic!("{dir_name} tool '{}' missing bool readOnlyHint", t["name"]));
             assert!(
-                ann.get("destructiveHint")
-                    .and_then(Value::as_bool)
-                    .is_some(),
+                ann.get("destructiveHint").and_then(Value::as_bool).is_some(),
                 "{dir_name} tool '{}' missing bool destructiveHint",
                 t["name"]
             );
@@ -557,14 +511,8 @@ fn all_suites_mcp_annotations_and_jsonrpc_contract() {
                 mut_count += 1;
             }
         }
-        assert_eq!(
-            ro_count, expected_ro,
-            "{dir_name} RO annotation count mismatch"
-        );
-        assert_eq!(
-            mut_count, expected_mut,
-            "{dir_name} Mut annotation count mismatch"
-        );
+        assert_eq!(ro_count, expected_ro, "{dir_name} RO annotation count mismatch");
+        assert_eq!(mut_count, expected_mut, "{dir_name} Mut annotation count mismatch");
 
         let bad_json = sess.send_raw_line_and_read("{bad json").unwrap();
         assert_eq!(
@@ -581,9 +529,7 @@ fn all_suites_mcp_annotations_and_jsonrpc_contract() {
             "{dir_name} -32602 check"
         );
 
-        let unknown = sess
-            .tools_call("__nonexistent_contract_tool", json!({}))
-            .unwrap();
+        let unknown = sess.tools_call("__nonexistent_contract_tool", json!({})).unwrap();
         assert_eq!(
             unknown.pointer("/error/code"),
             Some(&json!(-32601)),
@@ -605,24 +551,9 @@ fn table_provider_direct_vs_guap_bridge_schema_parity() {
     }
 
     let guap_bin = find_or_build_binary(&root, &root.join("guap"), "guap", "guap-cli");
-    let sys_bin = find_or_build_binary(
-        &root,
-        &root.join("sys2rust"),
-        "sys2rust-mcp",
-        "sys2rust-mcp",
-    );
-    let net_bin = find_or_build_binary(
-        &root,
-        &root.join("net2rust"),
-        "net2rust-mcp",
-        "net2rust-mcp",
-    );
-    let winctl_bin = find_or_build_binary(
-        &root,
-        &root.join("winctl2rust"),
-        "winctl2rust-mcp",
-        "winctl2rust-mcp",
-    );
+    let sys_bin = find_or_build_binary(&root, &root.join("sys2rust"), "sys2rust-mcp", "sys2rust-mcp");
+    let net_bin = find_or_build_binary(&root, &root.join("net2rust"), "net2rust-mcp", "net2rust-mcp");
+    let winctl_bin = find_or_build_binary(&root, &root.join("winctl2rust"), "winctl2rust-mcp", "winctl2rust-mcp");
     let fs_bin = find_or_build_binary(&root, &root.join("fs2rust"), "fs2rust-mcp", "fs2rust-mcp");
 
     let state_tmp = TempDir::new().unwrap();
@@ -634,13 +565,7 @@ fn table_provider_direct_vs_guap_bridge_schema_parity() {
 
     let mut guap_sess = McpSession::spawn(
         &guap_bin,
-        &[
-            "--workspace-root",
-            &root_str,
-            "--state-dir",
-            &state_str,
-            "mcp",
-        ],
+        &["--workspace-root", &root_str, "--state-dir", &state_str, "mcp"],
         &[],
     )
     .unwrap();
@@ -711,12 +636,7 @@ fn table_provider_direct_vs_guap_bridge_schema_parity() {
     for (suite, bin, extra_args, tool) in [
         ("net2rust", &net_bin, &["--offline"][..], "capture.cookies"),
         ("winctl2rust", &winctl_bin, &[][..], "audio_app_config"),
-        (
-            "fs2rust",
-            &fs_bin,
-            &["--offline"][..],
-            "alternate_stream_view",
-        ),
+        ("fs2rust", &fs_bin, &["--offline"][..], "alternate_stream_view"),
     ] {
         let mut sess = McpSession::spawn(bin, extra_args, &[]).unwrap();
         sess.initialize().unwrap();
@@ -768,8 +688,7 @@ fn supports_offline_flag_suites_accept_bare_offline_tools() {
         let suite_id = extract_str(body, "suite_id");
         let supports_offline = body.contains("supports_offline_flag: true");
         assert!(
-            body.contains("supports_offline_flag: true")
-                || body.contains("supports_offline_flag: false"),
+            body.contains("supports_offline_flag: true") || body.contains("supports_offline_flag: false"),
             "unexpected supports_offline_flag in {suite_id}"
         );
         if suite_id == "winctl2rust" {
@@ -791,13 +710,7 @@ fn supports_offline_flag_suites_accept_bare_offline_tools() {
                 .unwrap_or(body[hint_start..].len());
         let expected_tools_hint: usize = body[hint_start..hint_end].parse().unwrap();
         let has_mcp_prefix = body.contains("mcp_prefix_args: &[\"mcp\"]");
-        offline_specs.push((
-            suite_id,
-            repo_dir,
-            mcp_bin,
-            has_mcp_prefix,
-            expected_tools_hint,
-        ));
+        offline_specs.push((suite_id, repo_dir, mcp_bin, has_mcp_prefix, expected_tools_hint));
     }
 
     assert!(
@@ -850,15 +763,12 @@ fn live_guap_bridge_rollback_and_tampered_receipt_rejection() {
     let guap_dir = root.join("guap");
     let robo_dir = root.join("robocopy2rust");
     if !guap_dir.join("Cargo.toml").is_file() || !robo_dir.join("Cargo.toml").is_file() {
-        eprintln!(
-            "Skipping live_guap_bridge_rollback_and_tampered_receipt_rejection: missing guap or robocopy2rust"
-        );
+        eprintln!("Skipping live_guap_bridge_rollback_and_tampered_receipt_rejection: missing guap or robocopy2rust");
         return;
     }
 
     let guap_bin = find_or_build_binary(&root, &guap_dir, "guap", "guap-cli");
-    let _robo_mcp_bin =
-        find_or_build_binary(&root, &robo_dir, "robocopy2rust-mcp", "robocopy2rust-mcp");
+    let _robo_mcp_bin = find_or_build_binary(&root, &robo_dir, "robocopy2rust-mcp", "robocopy2rust-mcp");
 
     let tmp = TempDir::new().unwrap();
     let state_dir = tmp.path().join("state");
@@ -872,13 +782,7 @@ fn live_guap_bridge_rollback_and_tampered_receipt_rejection() {
     // 1. Spawn live non-offline guap mcp and stage robocopy2rust_profiles save
     let mut guap_mcp = McpSession::spawn(
         &guap_bin,
-        &[
-            "--workspace-root",
-            &root_str,
-            "--state-dir",
-            &state_str,
-            "mcp",
-        ],
+        &["--workspace-root", &root_str, "--state-dir", &state_str, "mcp"],
         &[],
     )
     .unwrap();
@@ -938,9 +842,7 @@ fn live_guap_bridge_rollback_and_tampered_receipt_rejection() {
     );
 
     // 3. Tamper with on-disk receipt and confirm rollback fails closed leaving card status at 'executed'
-    let receipt_path = state_dir
-        .join("receipts")
-        .join(format!("{card_id}.receipt.json"));
+    let receipt_path = state_dir.join("receipts").join(format!("{card_id}.receipt.json"));
     let orig_receipt = std::fs::read(&receipt_path).unwrap();
     let mut tampered = orig_receipt.clone();
     tampered.push(b' ');
@@ -1107,32 +1009,15 @@ fn guap_bridge_runtime_errors_and_conditional_write_parity() {
         "android2rust",
     ] {
         if !root.join(dir).join("Cargo.toml").is_file() {
-            eprintln!(
-                "Skipping guap_bridge_runtime_errors_and_conditional_write_parity: missing {dir}"
-            );
+            eprintln!("Skipping guap_bridge_runtime_errors_and_conditional_write_parity: missing {dir}");
             return;
         }
     }
 
     let guap_mcp_bin = find_or_build_binary(&root, &root.join("guap"), "guap-mcp", "guap-cli");
-    let sys_bin = find_or_build_binary(
-        &root,
-        &root.join("sys2rust"),
-        "sys2rust-mcp",
-        "sys2rust-mcp",
-    );
-    let net_bin = find_or_build_binary(
-        &root,
-        &root.join("net2rust"),
-        "net2rust-mcp",
-        "net2rust-mcp",
-    );
-    let winctl_bin = find_or_build_binary(
-        &root,
-        &root.join("winctl2rust"),
-        "winctl2rust-mcp",
-        "winctl2rust-mcp",
-    );
+    let sys_bin = find_or_build_binary(&root, &root.join("sys2rust"), "sys2rust-mcp", "sys2rust-mcp");
+    let net_bin = find_or_build_binary(&root, &root.join("net2rust"), "net2rust-mcp", "net2rust-mcp");
+    let winctl_bin = find_or_build_binary(&root, &root.join("winctl2rust"), "winctl2rust-mcp", "winctl2rust-mcp");
     let fs_bin = find_or_build_binary(&root, &root.join("fs2rust"), "fs2rust-mcp", "fs2rust-mcp");
     let forensics_bin = find_or_build_binary(
         &root,
@@ -1140,18 +1025,8 @@ fn guap_bridge_runtime_errors_and_conditional_write_parity() {
         "forensics2rust",
         "forensics2rust-cli",
     );
-    let chrome_bin = find_or_build_binary(
-        &root,
-        &root.join("chrome2rust"),
-        "chrome2rust-mcp",
-        "chrome2rust-mcp",
-    );
-    let mail_bin = find_or_build_binary(
-        &root,
-        &root.join("mail2rust"),
-        "mail2rust-mcp",
-        "mail2rust-mcp",
-    );
+    let chrome_bin = find_or_build_binary(&root, &root.join("chrome2rust"), "chrome2rust-mcp", "chrome2rust-mcp");
+    let mail_bin = find_or_build_binary(&root, &root.join("mail2rust"), "mail2rust-mcp", "mail2rust-mcp");
     let android_bin = find_or_build_binary(
         &root,
         &root.join("android2rust"),
@@ -1252,10 +1127,7 @@ fn guap_bridge_runtime_errors_and_conditional_write_parity() {
         for (label, args) in cases {
             let direct_resp = direct.tools_call(tool, args.clone()).unwrap();
             let bridge_resp = guap_mcp
-                .tools_call(
-                    "guap_call_readonly",
-                    json!({ "tool": qualified, "arguments": args }),
-                )
+                .tools_call("guap_call_readonly", json!({ "tool": qualified, "arguments": args }))
                 .unwrap();
             assert_eq!(
                 direct_resp.pointer("/error/code"),
@@ -1300,28 +1172,13 @@ fn guap_bridge_runtime_errors_and_conditional_write_parity() {
 
         for (label, args, expected_code) in [
             ("valid_with_write", Value::Object(valid_with_write), -32003),
-            (
-                "invalid_with_write",
-                Value::Object(invalid_with_write),
-                -32003,
-            ),
-            (
-                "invalid_with_empty",
-                Value::Object(invalid_with_empty),
-                -32602,
-            ),
-            (
-                "invalid_with_null",
-                Value::Object(invalid_with_null),
-                -32602,
-            ),
+            ("invalid_with_write", Value::Object(invalid_with_write), -32003),
+            ("invalid_with_empty", Value::Object(invalid_with_empty), -32602),
+            ("invalid_with_null", Value::Object(invalid_with_null), -32602),
         ] {
             let direct_resp = direct.tools_call(tool, args.clone()).unwrap();
             let bridge_resp = bridge
-                .tools_call(
-                    "guap_call_readonly",
-                    json!({ "tool": qualified, "arguments": args }),
-                )
+                .tools_call("guap_call_readonly", json!({ "tool": qualified, "arguments": args }))
                 .unwrap();
             assert_eq!(
                 direct_resp.pointer("/error/code"),
@@ -1406,14 +1263,12 @@ fn guap_bridge_runtime_errors_and_conditional_write_parity() {
         .into_iter()
         .map(|d| root.join(d).join("mail2mcp.py"))
         .find(|p| p.is_file());
-    let python_exe = ["python", "python3", "python.exe"]
-        .into_iter()
-        .find(|cand| {
-            Command::new(cand)
-                .arg("--version")
-                .output()
-                .is_ok_and(|o| o.status.success())
-        });
+    let python_exe = ["python", "python3", "python.exe"].into_iter().find(|cand| {
+        Command::new(cand)
+            .arg("--version")
+            .output()
+            .is_ok_and(|o| o.status.success())
+    });
     if let (Some(script), Some(py)) = (mail2mcp_path, python_exe) {
         let script_str = script.display().to_string();
         let mut mail2mail = McpSession::spawn(Path::new(py), &[script_str.as_str()], &[]).unwrap();

@@ -25,16 +25,14 @@ pub fn build_valid_edid_256() -> Vec<u8> {
         b0[40 + i * 2 + 1] = 0x01;
     }
     b0[54..72].copy_from_slice(&[
-        0x02, 0x3A, 0x80, 0x18, 0x71, 0x38, 0x2D, 0x40, 0x58, 0x2C, 0x45, 0x00, 0x58, 0x54, 0x21,
-        0x00, 0x00, 0x1E,
+        0x02, 0x3A, 0x80, 0x18, 0x71, 0x38, 0x2D, 0x40, 0x58, 0x2C, 0x45, 0x00, 0x58, 0x54, 0x21, 0x00, 0x00, 0x1E,
     ]);
     b0[72..77].copy_from_slice(&[0x00, 0x00, 0x00, 0xFC, 0x00]);
     b0[77..90].copy_from_slice(b"GUAP-27UHD\n  ");
     b0[90..95].copy_from_slice(&[0x00, 0x00, 0x00, 0xFF, 0x00]);
     b0[95..108].copy_from_slice(b"SN-GUAP-0001\n");
     b0[108..126].copy_from_slice(&[
-        0x00, 0x00, 0x00, 0xFD, 0x00, 0x30, 0x90, 0x1E, 0xA0, 0x1E, 0x00, 0x0A, 0x20, 0x20, 0x20,
-        0x20, 0x20, 0x20,
+        0x00, 0x00, 0x00, 0xFD, 0x00, 0x30, 0x90, 0x1E, 0xA0, 0x1E, 0x00, 0x0A, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
     ]);
     b0[126] = 0x01;
     let sum0: u32 = b0[0..127].iter().map(|&x| x as u32).sum();
@@ -59,10 +57,7 @@ pub fn build_valid_edid_256() -> Vec<u8> {
 pub fn generate_winctl_dir(winctl_dir: &Path) -> Result<()> {
     std::fs::create_dir_all(winctl_dir)?;
 
-    write_file_deterministic(
-        &winctl_dir.join("monitor_edid.bin"),
-        &build_valid_edid_256(),
-    )?;
+    write_file_deterministic(&winctl_dir.join("monitor_edid.bin"), &build_valid_edid_256())?;
 
     let ncl = "\
 ; GUAP winctl2rust-cmd Script DSL fixture (offline dry-run safe)
@@ -165,23 +160,17 @@ pub fn verify_winctl_dir(winctl_dir: &Path) -> Result<(usize, Vec<String>)> {
     );
     details.push("winctl/cmd_script.gcl: verified".into());
 
-    let adv: serde_json::Value = serde_json::from_slice(&std::fs::read(
-        winctl_dir.join("advanced_run_profile.json"),
-    )?)?;
+    let adv: serde_json::Value = serde_json::from_slice(&std::fs::read(winctl_dir.join("advanced_run_profile.json"))?)?;
     ensure!(
         adv["profiles"][0]["profile_name"] == "GuapOfflineToolCheck",
         "bad advanced_run_profile.json"
     );
     details.push("winctl/advanced_run_profile.json: verified".into());
 
-    let am: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(winctl_dir.join("audio_mccs_mock.json"))?)?;
+    let am: serde_json::Value = serde_json::from_slice(&std::fs::read(winctl_dir.join("audio_mccs_mock.json"))?)?;
     ensure!(
         am["audio_endpoints"][0]["channels"] == 2
-            && am["mccs_monitors"][0]["vcp_features"]
-                .as_array()
-                .map(|a| a.len())
-                == Some(4),
+            && am["mccs_monitors"][0]["vcp_features"].as_array().map(|a| a.len()) == Some(4),
         "bad audio_mccs_mock.json"
     );
     details.push("winctl/audio_mccs_mock.json: verified".into());

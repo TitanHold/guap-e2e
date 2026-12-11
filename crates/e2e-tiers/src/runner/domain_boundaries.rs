@@ -246,27 +246,15 @@ pub(crate) fn run_domain_corrupt_fixture(
                 .fixtures
                 .corrupt_dir
                 .join(fg.items[0].corrupt_rel.unwrap_or("bad_magic.sqlite"));
-            ensure!(
-                corrupt.is_file(),
-                "missing corrupt fixture {}",
-                corrupt.display()
-            );
+            ensure!(corrupt.is_file(), "missing corrupt fixture {}", corrupt.display());
             owned_args.extend(fg.items[0].cli_tokens.iter().map(|s| (*s).to_string()));
             owned_args.extend([corrupt.display().to_string(), "-f".into(), "json".into()]);
         }
         TargetWorkspace::Mail2Rust => {
             let corrupt = cfg.fixtures.corrupt_dir.join("bad_nk2.nk2");
-            ensure!(
-                corrupt.is_file(),
-                "missing corrupt fixture {}",
-                corrupt.display()
-            );
+            ensure!(corrupt.is_file(), "missing corrupt fixture {}", corrupt.display());
             owned_args.extend(fg.items[0].cli_tokens.iter().map(|s| (*s).to_string()));
-            owned_args.extend([
-                corrupt.display().to_string(),
-                "--format".into(),
-                "json".into(),
-            ]);
+            owned_args.extend([corrupt.display().to_string(), "--format".into(), "json".into()]);
         }
         TargetWorkspace::Android2Rust => {
             // Passing a corrupt regular file as --source-dir triggers clean directory/read error
@@ -281,11 +269,7 @@ pub(crate) fn run_domain_corrupt_fixture(
         }
         TargetWorkspace::Sys2Rust => {
             let corrupt = cfg.fixtures.corrupt_dir.join("bad_pe_magic.exe");
-            ensure!(
-                corrupt.is_file(),
-                "missing corrupt fixture {}",
-                corrupt.display()
-            );
+            ensure!(corrupt.is_file(), "missing corrupt fixture {}", corrupt.display());
             owned_args.extend([
                 "pe".into(),
                 "exports".into(),
@@ -302,11 +286,7 @@ pub(crate) fn run_domain_corrupt_fixture(
                 .find_map(|it| it.corrupt_rel)
                 .unwrap_or("bad_magic.sqlite");
             let corrupt = cfg.fixtures.corrupt_dir.join(corrupt_name);
-            ensure!(
-                corrupt.is_file(),
-                "missing corrupt fixture {}",
-                corrupt.display()
-            );
+            ensure!(corrupt.is_file(), "missing corrupt fixture {}", corrupt.display());
             owned_args.extend(fg.items[0].cli_tokens.iter().map(|s| (*s).to_string()));
             owned_args.extend([
                 "--source".into(),
@@ -317,11 +297,7 @@ pub(crate) fn run_domain_corrupt_fixture(
         }
         TargetWorkspace::Winctl2Rust => {
             let corrupt = cfg.fixtures.corrupt_dir.join("truncated_edid.bin");
-            ensure!(
-                corrupt.is_file(),
-                "missing corrupt fixture {}",
-                corrupt.display()
-            );
+            ensure!(corrupt.is_file(), "missing corrupt fixture {}", corrupt.display());
             owned_args.extend([
                 "display".into(),
                 "edid".into(),
@@ -333,11 +309,7 @@ pub(crate) fn run_domain_corrupt_fixture(
         }
         TargetWorkspace::Net2Rust => {
             let corrupt = cfg.fixtures.corrupt_dir.join("bad_pcap_magic.pcap");
-            ensure!(
-                corrupt.is_file(),
-                "missing corrupt fixture {}",
-                corrupt.display()
-            );
+            ensure!(corrupt.is_file(), "missing corrupt fixture {}", corrupt.display());
             owned_args.extend([
                 "capture".into(),
                 "sniff".into(),
@@ -350,11 +322,7 @@ pub(crate) fn run_domain_corrupt_fixture(
         }
         TargetWorkspace::Fs2Rust => {
             let corrupt = cfg.fixtures.corrupt_dir.join("bad_exif.jpg");
-            ensure!(
-                corrupt.is_file(),
-                "missing corrupt fixture {}",
-                corrupt.display()
-            );
+            ensure!(corrupt.is_file(), "missing corrupt fixture {}", corrupt.display());
             owned_args.extend([
                 "data".into(),
                 "exif".into(),
@@ -372,11 +340,7 @@ pub(crate) fn run_domain_corrupt_fixture(
                 .find_map(|it| it.corrupt_rel)
                 .unwrap_or("bad_magic.sqlite");
             let corrupt = cfg.fixtures.corrupt_dir.join(corrupt_name);
-            ensure!(
-                corrupt.is_file(),
-                "missing corrupt fixture {}",
-                corrupt.display()
-            );
+            ensure!(corrupt.is_file(), "missing corrupt fixture {}", corrupt.display());
             owned_args.extend(fg.items[0].cli_tokens.iter().map(|s| (*s).to_string()));
             owned_args.extend([
                 "--input".into(),
@@ -453,21 +417,13 @@ pub(crate) fn run_domain_empty_and_invalid(
             let zero_nk2 = tmp.path().join("zero.nk2");
             std::fs::write(&zero_nk2, b"")?;
             zero_args.extend(fg.items[0].cli_tokens.iter().map(|s| (*s).to_string()));
-            zero_args.extend([
-                zero_nk2.display().to_string(),
-                "--format".into(),
-                "json".into(),
-            ]);
+            zero_args.extend([zero_nk2.display().to_string(), "--format".into(), "json".into()]);
         }
         TargetWorkspace::Android2Rust => {
             let empty_dir = tmp.path().join("empty_wpd_dir");
             std::fs::create_dir_all(&empty_dir)?;
             zero_args.extend(fg.items[0].cli_tokens.iter().map(|s| (*s).to_string()));
-            zero_args.extend([
-                "--source-dir".into(),
-                empty_dir.display().to_string(),
-                "--json".into(),
-            ]);
+            zero_args.extend(["--source-dir".into(), empty_dir.display().to_string(), "--json".into()]);
         }
         TargetWorkspace::Sys2Rust => {
             let zero_pe = tmp.path().join("zero.exe");
@@ -560,8 +516,8 @@ pub(crate) fn run_domain_empty_and_invalid(
                 fg.name,
                 truncate_preview(&zero_out.stderr, 200)
             );
-            let val: Value = serde_json::from_str(zero_out.stdout.trim())
-                .context("android2rust empty dir output not JSON")?;
+            let val: Value =
+                serde_json::from_str(zero_out.stdout.trim()).context("android2rust empty dir output not JSON")?;
             let entries = val
                 .get("entries")
                 .and_then(Value::as_array)
@@ -569,11 +525,7 @@ pub(crate) fn run_domain_empty_and_invalid(
             ensure!(entries.is_empty(), "expected 0 entries on empty wpd dir");
         }
         _ => {
-            ensure!(
-                !zero_out.success(),
-                "{} zero-byte input unexpectedly exited 0",
-                fg.name
-            );
+            ensure!(!zero_out.success(), "{} zero-byte input unexpectedly exited 0", fg.name);
         }
     }
 
@@ -685,12 +637,7 @@ pub(crate) fn run_domain_nonpriv_fallback(
                 if fg.workspace == TargetWorkspace::Android2Rust {
                     args.push("--json".into());
                 } else {
-                    args.extend([
-                        "--limit".into(),
-                        "2".into(),
-                        "--format".into(),
-                        "json".into(),
-                    ]);
+                    args.extend(["--limit".into(), "2".into(), "--format".into(), "json".into()]);
                 }
             }
             CliLiveStyle::OmitOffline => {
@@ -701,12 +648,7 @@ pub(crate) fn run_domain_nonpriv_fallback(
                     std::fs::write(probe_dir.join("probe.txt"), b"ok")?;
                     args.extend(["--root".into(), probe_dir.display().to_string()]);
                 }
-                args.extend([
-                    "--limit".into(),
-                    "2".into(),
-                    "--format".into(),
-                    "json".into(),
-                ]);
+                args.extend(["--limit".into(), "2".into(), "--format".into(), "json".into()]);
             }
             CliLiveStyle::PositionalNoPath | CliLiveStyle::MailLive => match fg.workspace {
                 TargetWorkspace::Chrome2Rust => {
@@ -762,10 +704,7 @@ pub(crate) fn run_domain_nonpriv_fallback(
                 truncate_preview(trimmed, 200)
             )
         })?;
-        ensure!(
-            val.is_object(),
-            "android2rust --live JSON must be an object"
-        );
+        ensure!(val.is_object(), "android2rust --live JSON must be an object");
     } else if matches!(
         fg.workspace,
         TargetWorkspace::Forensics2Rust | TargetWorkspace::Net2Rust
@@ -805,12 +744,7 @@ pub(crate) fn run_domain_nonpriv_fallback(
             effective_item.expects_nonempty_rows
         };
         let _ = verify_cli_json_output_mode(&out.stdout, effective_item, require_nonempty)
-            .with_context(|| {
-                format!(
-                    "{} non-privileged fallback stdout validation failed",
-                    fg.name
-                )
-            })?;
+            .with_context(|| format!("{} non-privileged fallback stdout validation failed", fg.name))?;
     }
 
     Ok(CheckOutcome::Pass(format!(
@@ -840,8 +774,7 @@ pub(crate) fn run_domain_malformed_mcp(
     } else {
         None
     };
-    let (spawn_args, envs_owned) =
-        mcp_spawn_args_and_env(fg.workspace, gac_tmp.as_ref().map(|t| t.path()));
+    let (spawn_args, envs_owned) = mcp_spawn_args_and_env(fg.workspace, gac_tmp.as_ref().map(|t| t.path()));
     let env_refs: Vec<(&str, &str)> = envs_owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
     let mut mcp = McpSession::spawn(&bin, spawn_args, &env_refs)?;
     let init_resp = mcp.initialize()?;
@@ -849,11 +782,7 @@ pub(crate) fn run_domain_malformed_mcp(
 
     // 1) Malformed JSON -> JSON-RPC -32700 Parse Error
     let parse_resp = mcp.send_raw_line_and_read("{bad json")?;
-    assert_jsonrpc_error_code(
-        &parse_resp,
-        PARSE_ERROR_CODE,
-        &format!("{} malformed JSON", fg.name),
-    )?;
+    assert_jsonrpc_error_code(&parse_resp, PARSE_ERROR_CODE, &format!("{} malformed JSON", fg.name))?;
 
     // 2) Non-object `arguments` on first read-only tool -> JSON-RPC -32602 Invalid Params
     let bad_resp = mcp.tools_call(ro.mcp_tool, json!("not_an_object"))?;
@@ -876,10 +805,7 @@ pub(crate) fn run_domain_malformed_mcp(
     assert_jsonrpc_error_code(
         &bad_obj_resp,
         INVALID_PARAMS_CODE,
-        &format!(
-            "{} object-level invalid schema on '{}'",
-            fg.name, ro.mcp_tool
-        ),
+        &format!("{} object-level invalid schema on '{}'", fg.name, ro.mcp_tool),
     )?;
 
     // 4) guap/rollback with malformed params under ReadOnlyOnly -> -32003 PolicyDenied precedence
@@ -892,15 +818,11 @@ pub(crate) fn run_domain_malformed_mcp(
 
     // 5) Mutating tool with invalid/bogus params under ReadOnlyOnly -> -32003 precedes -32602
     if let Some(spec) = fg.mutating_action {
-        let mut_bad =
-            mcp.tools_call(spec.tool_id, json!({ "__bogus_e2e": 1, "dry_run": "bad" }))?;
+        let mut_bad = mcp.tools_call(spec.tool_id, json!({ "__bogus_e2e": 1, "dry_run": "bad" }))?;
         assert_jsonrpc_error_code(
             &mut_bad,
             POLICY_DENIED_CODE,
-            &format!(
-                "{} mutating '{}' -32003 precedence over -32602",
-                fg.name, spec.tool_id
-            ),
+            &format!("{} mutating '{}' -32003 precedence over -32602", fg.name, spec.tool_id),
         )?;
     }
 
@@ -1012,12 +934,7 @@ pub(crate) fn verify_suite_export_and_custody(
             match it.cli_input {
                 CliInputStyle::OfflineNoFile => args.push("--offline".into()),
                 CliInputStyle::Flag("--gac-root") => {
-                    let root = gac_tmp
-                        .as_ref()
-                        .unwrap()
-                        .path()
-                        .join("Microsoft.NET")
-                        .join("assembly");
+                    let root = gac_tmp.as_ref().unwrap().path().join("Microsoft.NET").join("assembly");
                     args.extend(["--gac-root".into(), root.display().to_string()]);
                 }
                 CliInputStyle::Flag(flag) => {
@@ -1166,8 +1083,8 @@ pub(crate) fn verify_suite_export_and_custody(
             if sidecar.is_file() {
                 std::fs::read(&sidecar)?
             } else {
-                let v: Value = serde_json::from_str(out.stdout.trim())
-                    .context("android2rust export --json stdout is not JSON")?;
+                let v: Value =
+                    serde_json::from_str(out.stdout.trim()).context("android2rust export --json stdout is not JSON")?;
                 let cm = v
                     .get("custody_manifest")
                     .filter(|m| !m.is_null())

@@ -140,9 +140,7 @@ pub(crate) fn python_cond_has_non_pure_call(expr: &str) -> bool {
             }
             if k > 0 && (bytes[k - 1].is_ascii_alphanumeric() || bytes[k - 1] == b'_') {
                 let mut id_start = k;
-                while id_start > 0
-                    && (bytes[id_start - 1].is_ascii_alphanumeric() || bytes[id_start - 1] == b'_')
-                {
+                while id_start > 0 && (bytes[id_start - 1].is_ascii_alphanumeric() || bytes[id_start - 1] == b'_') {
                     id_start -= 1;
                 }
                 let callee = &expr[id_start..k];
@@ -159,12 +157,7 @@ pub(crate) fn python_cond_has_non_pure_call(expr: &str) -> bool {
     false
 }
 
-pub(crate) fn scan_python_file(
-    path: &Path,
-    content: &str,
-    registry: &RuleRegistry,
-    violations: &mut Vec<R4Violation>,
-) {
+pub(crate) fn scan_python_file(path: &Path, content: &str, registry: &RuleRegistry, violations: &mut Vec<R4Violation>) {
     let file_has_audio_context = registry.acm_audio_context_regex.is_match(content);
     let mut state = PythonLexerState::default();
 
@@ -174,17 +167,13 @@ pub(crate) fn scan_python_file(
 
         for (rule_idx, m_start, m_end, matched) in registry.scan_all_source_matches(line) {
             let rule = &registry.rules[rule_idx];
-            let Some((span, multi_negated)) = spans
-                .iter()
-                .find(|(sp, _)| m_start >= sp.start && m_start < sp.end)
+            let Some((span, multi_negated)) = spans.iter().find(|(sp, _)| m_start >= sp.start && m_start < sp.end)
             else {
                 continue;
             };
 
             if span.is_comment {
-                if rule.def.allow_negation_in_comments
-                    && registry.is_negated_text(&line[span.start..span.end])
-                {
+                if rule.def.allow_negation_in_comments && registry.is_negated_text(&line[span.start..span.end]) {
                     continue;
                 }
             } else if span.is_string && rule.def.allow_negation_in_strings {
@@ -336,11 +325,7 @@ pub(crate) fn scan_js_regex_literal(line: &str, start_slash: usize) -> Option<us
     None
 }
 
-pub(crate) fn lex_c_like_line(
-    line: &str,
-    allow_backtick: bool,
-    state: &mut CLikeLexerState,
-) -> Vec<Span> {
+pub(crate) fn lex_c_like_line(line: &str, allow_backtick: bool, state: &mut CLikeLexerState) -> Vec<Span> {
     let bytes = line.as_bytes();
     let len = bytes.len();
     let mut i = 0usize;
@@ -709,11 +694,7 @@ pub(crate) struct ShellPs1LexerState {
     pub(crate) in_ps1_here_string: Option<u8>,
 }
 
-pub(crate) fn lex_shell_or_ps1_line(
-    line: &str,
-    is_ps1: bool,
-    state: &mut ShellPs1LexerState,
-) -> Vec<Span> {
+pub(crate) fn lex_shell_or_ps1_line(line: &str, is_ps1: bool, state: &mut ShellPs1LexerState) -> Vec<Span> {
     let bytes = line.as_bytes();
     let len = bytes.len();
     let mut i = 0usize;
@@ -822,9 +803,7 @@ pub(crate) fn lex_shell_or_ps1_line(
                 && i + 1 < len
                 && bytes[i] == b'@'
                 && (bytes[i + 1] == b'\'' || bytes[i + 1] == b'"')
-                && bytes[i + 2..]
-                    .iter()
-                    .all(|&b| matches!(b, b' ' | b'\t' | b'\r'))
+                && bytes[i + 2..].iter().all(|&b| matches!(b, b' ' | b'\t' | b'\r'))
             {
                 if i > code_start {
                     spans.push(Span {
@@ -1002,22 +981,14 @@ pub(crate) fn scan_shell_or_ps1_file(
     }
 }
 
-pub(crate) fn scan_json_file(
-    path: &Path,
-    content: &str,
-    registry: &RuleRegistry,
-    violations: &mut Vec<R4Violation>,
-) {
+pub(crate) fn scan_json_file(path: &Path, content: &str, registry: &RuleRegistry, violations: &mut Vec<R4Violation>) {
     for (idx, line) in content.lines().enumerate() {
         let line_no = idx + 1;
         let trimmed = line.trim();
-        let is_desc_line =
-            trimmed.starts_with("\"description\"") || trimmed.starts_with("\"detail\"");
+        let is_desc_line = trimmed.starts_with("\"description\"") || trimmed.starts_with("\"detail\"");
         for (rule_idx, m_start, m_end, matched) in registry.scan_all_source_matches(line) {
             let rule = &registry.rules[rule_idx];
-            if rule.def.kind == RuleKind::LegacyAcm
-                && registry.acm_audio_context_regex.is_match(line)
-            {
+            if rule.def.kind == RuleKind::LegacyAcm && registry.acm_audio_context_regex.is_match(line) {
                 continue;
             }
             if is_desc_line

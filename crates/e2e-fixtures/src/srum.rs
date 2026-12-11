@@ -1,6 +1,4 @@
-use crate::util::{
-    FIXED_FILETIME, read_u16_le, read_u32_le, utf16le_bytes, write_file_deterministic, xor32_u32s,
-};
+use crate::util::{FIXED_FILETIME, read_u16_le, read_u32_le, utf16le_bytes, write_file_deterministic, xor32_u32s};
 use anyhow::{Result, ensure};
 use std::path::Path;
 
@@ -42,10 +40,7 @@ struct EseTableSpec {
 
 fn encode_ese_record(cols: &[EseColumnSpec], row: &[(u16, EseVal)]) -> Vec<u8> {
     let fixed_cols: Vec<&EseColumnSpec> = cols.iter().filter(|c| c.fid < 0x80).collect();
-    let var_cols: Vec<&EseColumnSpec> = cols
-        .iter()
-        .filter(|c| c.fid >= 0x80 && c.fid < 0x100)
-        .collect();
+    let var_cols: Vec<&EseColumnSpec> = cols.iter().filter(|c| c.fid >= 0x80 && c.fid < 0x100).collect();
 
     let fid_fixed_last = fixed_cols.iter().map(|c| c.fid).max().unwrap_or(0) as u8;
     let fid_var_last = if var_cols.is_empty() {
@@ -64,13 +59,9 @@ fn encode_ese_record(cols: &[EseColumnSpec], row: &[(u16, EseVal)]) -> Vec<u8> {
         match (col, val) {
             (Some(c), Some(v)) => match (c.coltyp, v) {
                 (EseColTyp::UnsignedByte, EseVal::U8(b)) => fixed_data.push(*b),
-                (EseColTyp::Short, EseVal::I16(x)) => {
-                    fixed_data.extend_from_slice(&x.to_le_bytes())
-                }
+                (EseColTyp::Short, EseVal::I16(x)) => fixed_data.extend_from_slice(&x.to_le_bytes()),
                 (EseColTyp::Long, EseVal::I32(x)) => fixed_data.extend_from_slice(&x.to_le_bytes()),
-                (EseColTyp::LongLong, EseVal::I64(x)) => {
-                    fixed_data.extend_from_slice(&x.to_le_bytes())
-                }
+                (EseColTyp::LongLong, EseVal::I64(x)) => fixed_data.extend_from_slice(&x.to_le_bytes()),
                 _ => {
                     let sz = match c.coltyp {
                         EseColTyp::UnsignedByte => 1,
@@ -317,32 +308,19 @@ fn build_ese_db(tables: &[EseTableSpec]) -> Result<Vec<u8>> {
 
     // Pass 1: determine exact catalog page count (ColtypOrPgnoFDP is always a fixed 4-byte Long)
     let placeholder_pgnos = vec![0u32; tables.len()];
-    let cat_page_count = chunk_catalog_records(build_catalog_records(
-        &msys_cols,
-        tables,
-        &placeholder_pgnos,
-    ))
-    .len() as u32;
+    let cat_page_count =
+        chunk_catalog_records(build_catalog_records(&msys_cols, tables, &placeholder_pgnos)).len() as u32;
 
     // Pass 2: assign contiguous pgno_first starting immediately after MSysObjects (no zero-page holes)
-    let pgno_firsts: Vec<u32> = (0..tables.len())
-        .map(|i| cat_page_count + 1 + i as u32)
-        .collect();
+    let pgno_firsts: Vec<u32> = (0..tables.len()).map(|i| cat_page_count + 1 + i as u32).collect();
     let chunks = chunk_catalog_records(build_catalog_records(&msys_cols, tables, &pgno_firsts));
-    ensure!(
-        chunks.len() as u32 == cat_page_count,
-        "ESE catalog page count mismatch"
-    );
+    ensure!(chunks.len() as u32 == cat_page_count, "ESE catalog page count mismatch");
 
     let mut pages: Vec<(u32, Vec<u8>)> = Vec::new();
     for (idx, chunk) in chunks.into_iter().enumerate() {
         let pgno = 1 + idx as u32;
         let prev = if idx == 0 { 0 } else { pgno - 1 };
-        let next = if idx + 1 < cat_page_count as usize {
-            pgno + 1
-        } else {
-            0
-        };
+        let next = if idx + 1 < cat_page_count as usize { pgno + 1 } else { 0 };
         pages.push((pgno, build_leaf_page(pgno, prev, next, 2, idx == 0, &chunk)));
     }
 
@@ -390,8 +368,7 @@ pub fn generate_srum_dir(srum_dir: &Path) -> Result<()> {
     std::fs::create_dir_all(srum_dir)?;
 
     let alice_sid = vec![
-        1, 5, 0, 0, 0, 0, 0, 5, 21, 0, 0, 0, 0xE9, 0x03, 0, 0, 0xD2, 0x07, 0, 0, 0xBB, 0x0B, 0, 0,
-        0xE9, 0x03, 0, 0,
+        1, 5, 0, 0, 0, 0, 0, 5, 21, 0, 0, 0, 0xE9, 0x03, 0, 0, 0xD2, 0x07, 0, 0, 0xBB, 0x0B, 0, 0, 0xE9, 0x03, 0, 0,
     ];
 
     let srudb_tables = vec![
@@ -424,9 +401,7 @@ pub fn generate_srum_dir(srum_dir: &Path) -> Result<()> {
                     (2, EseVal::I32(1)),
                     (
                         0x80,
-                        EseVal::Bytes(utf16le_bytes(
-                            r"\Device\HarddiskVolume3\Tools\forensics_sample.exe",
-                        )),
+                        EseVal::Bytes(utf16le_bytes(r"\Device\HarddiskVolume3\Tools\forensics_sample.exe")),
                     ),
                 ],
                 vec![
@@ -839,14 +814,9 @@ pub fn generate_srum_dir(srum_dir: &Path) -> Result<()> {
                 (1, EseVal::I32(101)),
                 (
                     0x80,
-                    EseVal::Bytes(utf16le_bytes(
-                        "2026-11 Cumulative Update for Windows 11 (KB5048685)",
-                    )),
+                    EseVal::Bytes(utf16le_bytes("2026-11 Cumulative Update for Windows 11 (KB5048685)")),
                 ),
-                (
-                    0x81,
-                    EseVal::Bytes(utf16le_bytes("Security and quality improvements.")),
-                ),
+                (0x81, EseVal::Bytes(utf16le_bytes("Security and quality improvements."))),
                 (
                     0x82,
                     EseVal::Bytes(utf16le_bytes("https://support.microsoft.com/kb/5048685")),
@@ -854,10 +824,7 @@ pub fn generate_srum_dir(srum_dir: &Path) -> Result<()> {
             ]],
         },
     ];
-    write_file_deterministic(
-        &srum_dir.join("DataStore.edb"),
-        &build_ese_db(&datastore_tables)?,
-    )?;
+    write_file_deterministic(&srum_dir.join("DataStore.edb"), &build_ese_db(&datastore_tables)?)?;
 
     Ok(())
 }
@@ -874,10 +841,7 @@ pub fn verify_srum_dir(srum_dir: &Path) -> Result<(usize, Vec<String>)> {
                 "{DD6636C4-8929-4683-974E-22C046A43763}",
             ],
         ),
-        (
-            "DataStore.edb",
-            &["tbHistory", "tbUpdates", "tbUpdateLocalizedProps"],
-        ),
+        ("DataStore.edb", &["tbHistory", "tbUpdates", "tbUpdateLocalizedProps"]),
     ];
 
     let mut details = Vec::new();
@@ -890,16 +854,8 @@ pub fn verify_srum_dir(srum_dir: &Path) -> Result<(usize, Vec<String>)> {
         );
         let p0 = &buf[0..ESE_PAGE_SIZE];
         let p1 = &buf[ESE_PAGE_SIZE..2 * ESE_PAGE_SIZE];
-        ensure!(
-            p0 == p1,
-            "{}: primary and backup header pages differ",
-            fname
-        );
-        ensure!(
-            read_u32_le(p0, 4)? == 0x89AB_CDEF,
-            "{}: bad ESE signature",
-            fname
-        );
+        ensure!(p0 == p1, "{}: primary and backup header pages differ", fname);
+        ensure!(read_u32_le(p0, 4)? == 0x89AB_CDEF, "{}: bad ESE signature", fname);
         ensure!(
             read_u32_le(p0, 0xEC)? == ESE_PAGE_SIZE as u32,
             "{}: bad page size",
@@ -927,12 +883,7 @@ pub fn verify_srum_dir(srum_dir: &Path) -> Result<(usize, Vec<String>)> {
                 fname,
                 pgno
             );
-            ensure!(
-                stored_xor == expected_xor,
-                "{}: page {} XOR mismatch",
-                fname,
-                pgno
-            );
+            ensure!(stored_xor == expected_xor, "{}: page {} XOR mismatch", fname, pgno);
             ensure!(
                 stored_ecc_low == calc_low && stored_ecc_high == calc_high,
                 "{}: page {} ECC mismatch",
@@ -944,12 +895,7 @@ pub fn verify_srum_dir(srum_dir: &Path) -> Result<(usize, Vec<String>)> {
         let catalog_slice = &buf[2 * ESE_PAGE_SIZE..];
         let catalog_str = String::from_utf8_lossy(catalog_slice);
         for tname in *required_tables {
-            ensure!(
-                catalog_str.contains(tname),
-                "{}: missing table {}",
-                fname,
-                tname
-            );
+            ensure!(catalog_str.contains(tname), "{}: missing table {}", fname, tname);
         }
         details.push(format!(
             "srum/{}: {} data pages verified (ECC+XOR OK)",

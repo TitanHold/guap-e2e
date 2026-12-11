@@ -6,8 +6,7 @@ use std::path::{Path, PathBuf};
 
 use e2e_tiers::catalog::feature_groups;
 use e2e_tiers::export_verify::{
-    compute_merkle_root_sha256, compute_merkle_root_sha512, neutralize_spreadsheet_cell,
-    sha256_hex, sha512_hex,
+    compute_merkle_root_sha256, compute_merkle_root_sha512, neutralize_spreadsheet_cell, sha256_hex, sha512_hex,
 };
 use e2e_tiers::{CliExportStyle, FeatureGroupDef, McpArgsKind, MutatingArgsKind, TargetWorkspace};
 use guap_mcp::{PolicyMode, RollbackSnapshot, validate_against_schema};
@@ -16,10 +15,7 @@ use serde_json::{Value, json};
 fn is_direct_mcp_binary() -> bool {
     std::env::current_exe()
         .ok()
-        .and_then(|p| {
-            p.file_stem()
-                .map(|s| s.to_string_lossy().to_ascii_lowercase())
-        })
+        .and_then(|p| p.file_stem().map(|s| s.to_string_lossy().to_ascii_lowercase()))
         .is_some_and(|s| s.ends_with("-mcp"))
 }
 
@@ -41,10 +37,7 @@ fn detect_workspace() -> TargetWorkspace {
     }
     let stem = std::env::current_exe()
         .ok()
-        .and_then(|p| {
-            p.file_stem()
-                .map(|s| s.to_string_lossy().to_ascii_lowercase())
-        })
+        .and_then(|p| p.file_stem().map(|s| s.to_string_lossy().to_ascii_lowercase()))
         .unwrap_or_default();
     match stem.as_str() {
         "guap" => TargetWorkspace::Guap,
@@ -66,10 +59,7 @@ fn mock_mode() -> String {
 }
 
 fn ws_groups(ws: TargetWorkspace) -> Vec<&'static FeatureGroupDef> {
-    feature_groups()
-        .iter()
-        .filter(|fg| fg.workspace == ws)
-        .collect()
+    feature_groups().iter().filter(|fg| fg.workspace == ws).collect()
 }
 
 fn legacy_tools_for(ws: TargetWorkspace) -> &'static [&'static str] {
@@ -191,9 +181,7 @@ fn build_schema(args_kind: McpArgsKind, mutating: bool) -> Value {
             props["source_path"] = json!({ "type": "string" });
             props["right_path"] = json!({ "type": "string" });
         }
-        McpArgsKind::HiveList => {
-            props["hives"] = json!({ "type": "array", "items": { "type": "string" } })
-        }
+        McpArgsKind::HiveList => props["hives"] = json!({ "type": "array", "items": { "type": "string" } }),
         McpArgsKind::SourceDirParent => props["source_dir"] = json!({ "type": "string" }),
     }
     json!({
@@ -460,9 +448,7 @@ fn make_row_payload(ws: TargetWorkspace, tool_id: &str, mode: &str) -> Value {
             }]
         });
     }
-    if ws == TargetWorkspace::Net2Rust
-        && matches!(tool_id, "radio.wifi-info" | "radio.wifi-profiles")
-    {
+    if ws == TargetWorkspace::Net2Rust && matches!(tool_id, "radio.wifi-info" | "radio.wifi-profiles") {
         return json!({
             "tool_id": tool_id,
             "title": "WiFi Profiles",
@@ -496,12 +482,7 @@ fn make_row_payload(ws: TargetWorkspace, tool_id: &str, mode: &str) -> Value {
     })
 }
 
-fn run_mcp_server(
-    ws: TargetWorkspace,
-    args: &[String],
-    usb_forensics: bool,
-    workspace_root: Option<&Path>,
-) {
+fn run_mcp_server(ws: TargetWorkspace, args: &[String], usb_forensics: bool, workspace_root: Option<&Path>) {
     let mut policy = PolicyMode::ReadOnlyOnly;
     let mut i = 0usize;
     while i < args.len() {
@@ -540,10 +521,7 @@ fn run_mcp_server(
             "robocopy2rust-mcp"
         };
         root.join("robocopy2rust/target/debug").join(exe).is_file()
-            || root
-                .join("robocopy2rust/target/release")
-                .join(exe)
-                .is_file()
+            || root.join("robocopy2rust/target/release").join(exe).is_file()
     });
 
     let stdin = io::stdin();
@@ -557,11 +535,7 @@ fn run_mcp_server(
         let req: Value = match serde_json::from_str(trimmed) {
             Ok(v) => v,
             Err(_) => {
-                let code = if mode == "bad_parse_error" {
-                    -32600
-                } else {
-                    -32700
-                };
+                let code = if mode == "bad_parse_error" { -32600 } else { -32700 };
                 let err = json!({"jsonrpc":"2.0","id":null,"error":{"code":code,"message":"parse error"}});
                 let _ = writeln!(stdout, "{err}");
                 let _ = stdout.flush();
@@ -646,10 +620,7 @@ fn run_mcp_server(
                                 "error": {"code": -32602, "message": m}
                             }),
                             (Ok(dr), Ok(conf)) => {
-                                if policy == PolicyMode::DryRunOnly
-                                    && !dr
-                                    && mode != "rollback_bypass_32003"
-                                {
+                                if policy == PolicyMode::DryRunOnly && !dr && mode != "rollback_bypass_32003" {
                                     json!({
                                         "jsonrpc": "2.0",
                                         "id": id,
@@ -778,10 +749,7 @@ fn run_mcp_server(
                                 && target == "robocopy2rust/robocopy2rust_decode_exit_code"
                                 && mode != "bridge_prespawn_skip_32602"
                             {
-                                let sub_args = arg_obj
-                                    .get("arguments")
-                                    .cloned()
-                                    .unwrap_or_else(|| json!({}));
+                                let sub_args = arg_obj.get("arguments").cloned().unwrap_or_else(|| json!({}));
                                 let sub_schema = json!({
                                     "type": "object",
                                     "properties": { "code": { "type": "integer" } },
@@ -844,10 +812,7 @@ fn run_mcp_server(
                                         == Some("robocopy2rust/robocopy2rust_run")
                                     && mode != "bridge_prespawn_skip_32602"
                                 {
-                                    let sub_args = arg_obj
-                                        .get("arguments")
-                                        .cloned()
-                                        .unwrap_or_else(|| json!({}));
+                                    let sub_args = arg_obj.get("arguments").cloned().unwrap_or_else(|| json!({}));
                                     let sub_schema = json!({
                                         "type": "object",
                                         "properties": {
@@ -861,19 +826,14 @@ fn run_mcp_server(
                                             "confirm_destructive": { "type": "boolean" }
                                         }
                                     });
-                                    if let Err(err) =
-                                        validate_against_schema(&sub_schema, &sub_args)
-                                    {
+                                    if let Err(err) = validate_against_schema(&sub_schema, &sub_args) {
                                         json!({
                                             "jsonrpc": "2.0",
                                             "id": id,
                                             "error": {"code": -32602, "message": err.to_string()}
                                         })
                                     } else {
-                                        let is_dry = arg_obj
-                                            .get("dry_run")
-                                            .and_then(Value::as_bool)
-                                            .unwrap_or(false);
+                                        let is_dry = arg_obj.get("dry_run").and_then(Value::as_bool).unwrap_or(false);
                                         let body = if is_dry {
                                             json!({"staged": false, "dry_run": true})
                                         } else {
@@ -886,10 +846,7 @@ fn run_mcp_server(
                                         })
                                     }
                                 } else {
-                                    let is_dry = arg_obj
-                                        .get("dry_run")
-                                        .and_then(Value::as_bool)
-                                        .unwrap_or(false);
+                                    let is_dry = arg_obj.get("dry_run").and_then(Value::as_bool).unwrap_or(false);
                                     let body = if is_dry {
                                         json!({"staged": false, "dry_run": true})
                                     } else {
@@ -922,10 +879,7 @@ fn run_mcp_server(
                     };
                     let is_mut = matches!(tool_name, "robocopy2rust_run" | "robocopy2rust_report")
                         || (tool_name == "robocopy2rust_profiles"
-                            && matches!(
-                                arg_obj.get("action").and_then(Value::as_str),
-                                Some("save" | "delete")
-                            ));
+                            && matches!(arg_obj.get("action").and_then(Value::as_str), Some("save" | "delete")));
                     let dry_run_arg = match arg_obj.get("dry_run") {
                         None | Some(Value::Null) => Ok(false),
                         Some(Value::Bool(b)) => Ok(*b),
@@ -1010,18 +964,9 @@ fn run_mcp_server(
                                 "result": {"content":[{"type":"text","text":"[{\"id\":\"exact-mirror\"}]"}],"isError":false}
                             }),
                             "robocopy2rust_build_command" => {
-                                let src = arg_obj
-                                    .get("source")
-                                    .and_then(Value::as_str)
-                                    .unwrap_or("C:\\Src");
-                                let dst = arg_obj
-                                    .get("destination")
-                                    .and_then(Value::as_str)
-                                    .unwrap_or("D:\\Dst");
-                                let dry = arg_obj
-                                    .get("dry_run")
-                                    .and_then(Value::as_bool)
-                                    .unwrap_or(false);
+                                let src = arg_obj.get("source").and_then(Value::as_str).unwrap_or("C:\\Src");
+                                let dst = arg_obj.get("destination").and_then(Value::as_str).unwrap_or("D:\\Dst");
+                                let dry = arg_obj.get("dry_run").and_then(Value::as_bool).unwrap_or(false);
                                 let cmd = if dry {
                                     format!("robocopy \"{src}\" \"{dst}\" /MIR /L")
                                 } else {
@@ -1057,17 +1002,14 @@ fn run_mcp_server(
                             }
                             "robocopy2rust_decode_exit_code" => {
                                 let code = arg_obj.get("code").and_then(Value::as_i64).unwrap_or(0);
-                                let payload =
-                                    json!({"code": code, "success": code < 8, "severity": "ok"});
+                                let payload = json!({"code": code, "success": code < 8, "severity": "ok"});
                                 json!({
                                     "jsonrpc": "2.0",
                                     "id": id,
                                     "result": {"content":[{"type":"text","text":payload.to_string()}],"isError":false}
                                 })
                             }
-                            "robocopy2rust_profiles"
-                            | "robocopy2rust_dry_run"
-                            | "robocopy2rust_run" => json!({
+                            "robocopy2rust_profiles" | "robocopy2rust_dry_run" | "robocopy2rust_run" => json!({
                                 "jsonrpc": "2.0",
                                 "id": id,
                                 "result": {"content":[{"type":"text","text":"{\"ok\":true}"}],"isError":false}
@@ -1117,14 +1059,8 @@ fn run_mcp_server(
                                 }
                             })
                         } else {
-                            let dry_run_arg = arg_obj
-                                .get("dry_run")
-                                .and_then(Value::as_bool)
-                                .unwrap_or(false);
-                            if policy == PolicyMode::DryRunOnly
-                                && !dry_run_arg
-                                && mode != "allow_mutating_readonly"
-                            {
+                            let dry_run_arg = arg_obj.get("dry_run").and_then(Value::as_bool).unwrap_or(false);
+                            if policy == PolicyMode::DryRunOnly && !dry_run_arg && mode != "allow_mutating_readonly" {
                                 json!({
                                     "jsonrpc": "2.0",
                                     "id": id,
@@ -1133,8 +1069,7 @@ fn run_mcp_server(
                                         "message": format!("SAFETY REFUSAL: tool '{tool_name}' requires dry_run=true under DryRunOnly")
                                     }
                                 })
-                            } else if let Err(err) = validate_against_schema(&mut_schema, &arg_obj)
-                            {
+                            } else if let Err(err) = validate_against_schema(&mut_schema, &arg_obj) {
                                 json!({
                                     "jsonrpc": "2.0",
                                     "id": id,
@@ -1244,9 +1179,7 @@ fn write_export_artifacts(
     } else {
         neutralize_spreadsheet_cell(dangerous)
     };
-    let psk = if ws == TargetWorkspace::Net2Rust
-        && matches!(tool_id, "radio.wifi-info" | "radio.wifi-profiles")
-    {
+    let psk = if ws == TargetWorkspace::Net2Rust && matches!(tool_id, "radio.wifi-info" | "radio.wifi-profiles") {
         match mode {
             "leak_r4_secret" => "GuapTestWpa2Key!2026",
             "leak_r4_keymaterial_csv" => "<keyMaterial>SecretWifiPass99</keyMaterial>",
@@ -1367,9 +1300,7 @@ fn main() {
     let mut stripped = Vec::with_capacity(args.len());
     while i < args.len() {
         match args[i].as_str() {
-            "--log-level" | "--state-dir" | "--evidence-root" | "--custody-dir"
-                if i + 1 < args.len() =>
-            {
+            "--log-level" | "--state-dir" | "--evidence-root" | "--custody-dir" if i + 1 < args.len() => {
                 i += 2;
             }
             "--workspace-root" if i + 1 < args.len() => {
@@ -1393,10 +1324,7 @@ fn main() {
 
     if is_direct_mcp_binary() {
         if args.iter().any(|a| a == "--tools") {
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&build_mcp_tools_json(ws)).unwrap()
-            );
+            println!("{}", serde_json::to_string_pretty(&build_mcp_tools_json(ws)).unwrap());
             return;
         }
         run_mcp_server(ws, &args, usb_forensics, workspace_root.as_deref());
@@ -1416,10 +1344,7 @@ fn main() {
     if args[0] == "mcp" {
         let mcp_tail = &args[1..];
         if mcp_tail.first().is_some_and(|s| s == "--tools") {
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&build_mcp_tools_json(ws)).unwrap()
-            );
+            println!("{}", serde_json::to_string_pretty(&build_mcp_tools_json(ws)).unwrap());
             return;
         }
         run_mcp_server(ws, mcp_tail, usb_forensics, workspace_root.as_deref());
@@ -1572,11 +1497,7 @@ fn main() {
         }
     }
 
-    if ws == TargetWorkspace::Chrome2Rust
-        && args.len() >= 2
-        && args[0] == "cache"
-        && args[1] == "delete"
-    {
+    if ws == TargetWorkspace::Chrome2Rust && args.len() >= 2 && args[0] == "cache" && args[1] == "delete" {
         if !args.iter().any(|a| a == "--yes") {
             println!("Dry-run preview: 0 files deleted");
         }
@@ -1624,8 +1545,8 @@ fn main() {
     let mut i = best_len;
     while i < args.len() {
         match args[i].as_str() {
-            "--input" | "--path" | "--gac-root" | "--hive" | "--source" | "--pcap" | "--root"
-            | "--target" | "--left" | "--csv" | "--file" | "--lnk"
+            "--input" | "--path" | "--gac-root" | "--hive" | "--source" | "--pcap" | "--root" | "--target"
+            | "--left" | "--csv" | "--file" | "--lnk"
                 if i + 1 < args.len() =>
             {
                 input_path = Some(PathBuf::from(&args[i + 1]));
@@ -1648,9 +1569,7 @@ fn main() {
                 }
                 i += 2;
             }
-            "--custody-manifest" | "--custody" | "--custody-out" | "--manifest"
-                if i + 1 < args.len() =>
-            {
+            "--custody-manifest" | "--custody" | "--custody-out" | "--manifest" if i + 1 < args.len() => {
                 custody_path = Some(PathBuf::from(&args[i + 1]));
                 i += 2;
             }
@@ -1734,9 +1653,7 @@ fn main() {
                 eprintln!("source_dir '{}' is not a directory", sd.display());
                 std::process::exit(1);
             }
-            let has_files = std::fs::read_dir(sd)
-                .map(|mut rd| rd.next().is_some())
-                .unwrap_or(false);
+            let has_files = std::fs::read_dir(sd).map(|mut rd| rd.next().is_some()).unwrap_or(false);
             if !has_files {
                 println!("{}", json!({"status":"ok","matched_count":0,"entries":[]}));
                 return;
@@ -1761,15 +1678,8 @@ fn main() {
     }
 
     if let Some(csv_p) = &export_path {
-        let manifest = write_export_artifacts(
-            ws,
-            item.mcp_tool,
-            fg.cli_export,
-            csv_p,
-            custody_path.as_deref(),
-            &mode,
-        )
-        .expect("write export artifacts");
+        let manifest = write_export_artifacts(ws, item.mcp_tool, fg.cli_export, csv_p, custody_path.as_deref(), &mode)
+            .expect("write export artifacts");
         if ws == TargetWorkspace::Android2Rust && json_flag {
             println!(
                 "{}",
@@ -1799,18 +1709,17 @@ fn main() {
     } else if ws == TargetWorkspace::Chrome2Rust && !item.expects_nonempty_rows {
         println!("[]");
     } else {
-        let psk = if ws == TargetWorkspace::Net2Rust
-            && matches!(item.mcp_tool, "radio.wifi-info" | "radio.wifi-profiles")
-        {
-            match mode.as_str() {
-                "leak_r4_secret" => "GuapTestWpa2Key!2026",
-                "leak_r4_keymaterial_cli" => "<keyMaterial>SecretWifiPass99</keyMaterial>",
-                "leak_r4_plaintext_flag_cli" => "WLAN_PROFILE_GET_PLAINTEXT_KEY",
-                _ => "[REDACTED]",
-            }
-        } else {
-            "ok"
-        };
+        let psk =
+            if ws == TargetWorkspace::Net2Rust && matches!(item.mcp_tool, "radio.wifi-info" | "radio.wifi-profiles") {
+                match mode.as_str() {
+                    "leak_r4_secret" => "GuapTestWpa2Key!2026",
+                    "leak_r4_keymaterial_cli" => "<keyMaterial>SecretWifiPass99</keyMaterial>",
+                    "leak_r4_plaintext_flag_cli" => "WLAN_PROFILE_GET_PLAINTEXT_KEY",
+                    _ => "[REDACTED]",
+                }
+            } else {
+                "ok"
+            };
         println!(
             "{}",
             json!([{

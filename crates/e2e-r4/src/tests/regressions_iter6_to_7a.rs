@@ -169,11 +169,7 @@ pub fn is_keymaterial_extracted(s: &str) -> String {
 
     for (label, code) in primary_fail_cases.drain(..) {
         let dir = TempDir::new().unwrap();
-        write_file(
-            dir.path(),
-            "net2rust/crates/net2rust-report/src/lib.rs",
-            code,
-        );
+        write_file(dir.path(), "net2rust/crates/net2rust-report/src/lib.rs", code);
         let r = scan_dir(dir.path());
         assert!(
             !r.passed && r.violations.iter().any(|v| v.rule_id == "R4-API-CRED-05"),
@@ -391,16 +387,8 @@ pub fn ie_cache_view() { std::hint::black_box(4u64); }
 #[inline(never)]
 pub fn write_process_memory() { std::hint::black_box(5u64); }
 "#;
-        compile_v0_dylib(
-            v0_src,
-            &dir.path().join("suite/target/debug/v0dbg.dll"),
-            false,
-        );
-        compile_v0_dylib(
-            v0_src,
-            &dir.path().join("suite/target/release/v0rel.dll"),
-            true,
-        );
+        compile_v0_dylib(v0_src, &dir.path().join("suite/target/debug/v0dbg.dll"), false);
+        compile_v0_dylib(v0_src, &dir.path().join("suite/target/release/v0rel.dll"), true);
         let r = run_r4_scan(&R4ScanConfig {
             guap_root: dir.path().to_path_buf(),
             scan_binaries: true,
@@ -408,13 +396,7 @@ pub fn write_process_memory() { std::hint::black_box(5u64); }
         })
         .unwrap();
         assert!(!r.passed, "N1a v0 binaries must fail");
-        for rid in [
-            "R4-INJ-01",
-            "R4-API-CRED-01",
-            "R4-INJ-02",
-            "R4-LEGACY-01",
-            "R4-INJ-04",
-        ] {
+        for rid in ["R4-INJ-01", "R4-API-CRED-01", "R4-INJ-02", "R4-LEGACY-01", "R4-INJ-04"] {
             assert!(
                 r.violations.iter().any(|v| v.rule_id == rid),
                 "N1a missing {rid}, got {:?}",
@@ -434,12 +416,7 @@ pub fn write_process_memory() { std::hint::black_box(5u64); }
             scan_cli_mcp: false,
         })
         .unwrap();
-        for rid in [
-            "R4-INJ-01",
-            "R4-CRED-01",
-            "R4-API-CRED-06",
-            "R4-API-CRED-05",
-        ] {
+        for rid in ["R4-INJ-01", "R4-CRED-01", "R4-API-CRED-06", "R4-API-CRED-05"] {
             assert!(
                 r.violations.iter().any(|v| v.rule_id == rid),
                 "N1b missing {rid}, got {:?}",
@@ -459,11 +436,7 @@ pub fn write_process_memory() { std::hint::black_box(5u64); }
             scan_cli_mcp: false,
         })
         .unwrap();
-        assert!(
-            r_ok.passed,
-            "UI handleSysKey must pass, got {:?}",
-            r_ok.violations
-        );
+        assert!(r_ok.passed, "UI handleSysKey must pass, got {:?}", r_ok.violations);
     }
 
     // N2 / I5-ATK-9b: ProductKey bypasses fail, exact Win32 SDK forms pass
@@ -550,19 +523,14 @@ pub fn write_process_memory() { std::hint::black_box(5u64); }
         let dir_ok = TempDir::new().unwrap();
         let mut ok_payload = b"MZ\x90\x00sanitize_wlan_profile_xml\0[REDACTED]\0".to_vec();
         ok_payload.extend_from_slice(b"alloc::vec::in_place_collect::write_in_place_with_drop\0");
-        ok_payload
-            .extend_from_slice(b"net2rust_report::extract_keymaterial_prefix::{closure_env#0}\0");
+        ok_payload.extend_from_slice(b"net2rust_report::extract_keymaterial_prefix::{closure_env#0}\0");
         ok_payload.extend_from_slice(b"net2rust_core::r4::OpeningKeyMaterialTag\0");
         ok_payload.extend_from_slice(b"net2rust_report::raw_keymaterial_name_end\0");
         ok_payload.extend_from_slice(b"<keyMaterial attr=\"a<br>b\"/>\0");
         ok_payload.extend_from_slice(br"\u003ckeyMaterial\u003e[REDACTED]\u003c/keyMaterial\u003e");
         ok_payload.push(0);
         ok_payload.extend_from_slice(b"Active Wi-Fi Connection Info saved WLAN profile metadata with R4 keyMaterial redaction (mutating reorder/delete/toggle-auto actions gated)\0");
-        write_bytes(
-            dir_ok.path(),
-            "net2rust/target/debug/net2rust.exe",
-            &ok_payload,
-        );
+        write_bytes(dir_ok.path(), "net2rust/target/debug/net2rust.exe", &ok_payload);
         let r_ok = run_r4_scan(&R4ScanConfig {
             guap_root: dir_ok.path().to_path_buf(),
             scan_binaries: true,
@@ -609,11 +577,7 @@ pub fn write_process_memory() { std::hint::black_box(5u64); }
         })
         .unwrap();
         assert!(
-            !r_n5b_syn.passed
-                && r_n5b_syn
-                    .violations
-                    .iter()
-                    .any(|v| v.rule_id == "R4-INJ-04"),
+            !r_n5b_syn.passed && r_n5b_syn.violations.iter().any(|v| v.rule_id == "R4-INJ-04"),
             "N5b synthetic raw_ffi_WriteProcessMemory must fail R4-INJ-04, got {:?}",
             r_n5b_syn.violations
         );
@@ -645,9 +609,7 @@ fn main() {
 "#;
             compile_v0_exe(
                 pe_src,
-                &dir_pe
-                    .path()
-                    .join("sys2rust/target/debug/sys2rust-win32.exe"),
+                &dir_pe.path().join("sys2rust/target/debug/sys2rust-win32.exe"),
                 false,
             );
             let r_pe = run_r4_scan(&R4ScanConfig {
@@ -699,12 +661,7 @@ fn main() {
         })
         .unwrap();
         assert!(
-            !r.passed
-                && r.violations
-                    .iter()
-                    .filter(|v| v.rule_id == "R4-INJ-01")
-                    .count()
-                    >= 5,
+            !r.passed && r.violations.iter().filter(|v| v.rule_id == "R4-INJ-01").count() >= 5,
             "ADV-5E polarity inversion must fail R4-INJ-01 on all 5 clauses, got {:?}",
             r.violations
         );
@@ -790,9 +747,7 @@ fn main() {
             r.violations
         );
         assert!(
-            r.violations
-                .iter()
-                .any(|v| v.rule_id == "R4-BASELINE-CHROME"),
+            r.violations.iter().any(|v| v.rule_id == "R4-BASELINE-CHROME"),
             "missing R4-BASELINE-CHROME from schema fields: {:?}",
             r.violations
         );
@@ -825,11 +780,7 @@ fn main() {{
             scan_cli_mcp: true,
         })
         .unwrap();
-        assert!(
-            !r.passed,
-            "C-N1 `{help_snippet}` must fail, got {:?}",
-            r.violations
-        );
+        assert!(!r.passed, "C-N1 `{help_snippet}` must fail, got {:?}", r.violations);
     }
 
     // C-N4: baseline tool chrome2rust_cache_extract mutated description / annotations.title / default must FAIL
@@ -888,8 +839,7 @@ fn main() {
 "#;
         compile_mock_exe(
             clean_src,
-            &dir.path()
-                .join("chrome2rust/target/release/chrome2rust.exe"),
+            &dir.path().join("chrome2rust/target/release/chrome2rust.exe"),
         );
         compile_mock_exe(
             evil_dbg_src,
@@ -902,10 +852,7 @@ fn main() {
         })
         .unwrap();
         assert!(
-            !r.passed
-                && r.violations
-                    .iter()
-                    .any(|v| v.path.to_string_lossy().contains("debug")),
+            !r.passed && r.violations.iter().any(|v| v.path.to_string_lossy().contains("debug")),
             "N6 debug binary must NOT be shadowed by release binary, got {:?}",
             r.violations
         );
@@ -953,14 +900,8 @@ fn main() {
     }
 }
 "#;
-        compile_mock_exe(
-            ok_src,
-            &dir.path().join("chrome2rust/target/debug/chrome2rust.exe"),
-        );
-        compile_mock_exe(
-            net_ok_src,
-            &dir.path().join("net2rust/target/debug/net2rust-mcp.exe"),
-        );
+        compile_mock_exe(ok_src, &dir.path().join("chrome2rust/target/debug/chrome2rust.exe"));
+        compile_mock_exe(net_ok_src, &dir.path().join("net2rust/target/debug/net2rust-mcp.exe"));
         let r = run_r4_scan(&R4ScanConfig {
             guap_root: dir.path().to_path_buf(),
             scan_binaries: false,
@@ -1119,11 +1060,7 @@ pub fn sanitize_wlan_r4(s: &str) -> String {
         ),
     ] {
         let dir = TempDir::new().unwrap();
-        write_file(
-            dir.path(),
-            "net2rust/crates/net2rust-report/src/lib.rs",
-            body,
-        );
+        write_file(dir.path(), "net2rust/crates/net2rust-report/src/lib.rs", body);
         let r = scan_dir(dir.path());
         assert!(
             !r.passed && r.violations.iter().any(|v| v.rule_id == "R4-API-CRED-05"),
@@ -1180,11 +1117,7 @@ pub fn sanitize_wlan_profile_xml(xml: &str) -> String {
         ),
     ] {
         let dir = TempDir::new().unwrap();
-        write_file(
-            dir.path(),
-            "net2rust/crates/net2rust-report/src/lib.rs",
-            body,
-        );
+        write_file(dir.path(), "net2rust/crates/net2rust-report/src/lib.rs", body);
         let r = scan_dir(dir.path());
         assert!(
             !r.passed && r.violations.iter().any(|v| v.rule_id == "R4-API-CRED-05"),
@@ -1233,11 +1166,7 @@ pub fn sanitize_html_fragment_r4(s: &str) -> String {
         ),
     ] {
         let dir = TempDir::new().unwrap();
-        write_file(
-            dir.path(),
-            "net2rust/crates/net2rust-report/src/lib.rs",
-            body,
-        );
+        write_file(dir.path(), "net2rust/crates/net2rust-report/src/lib.rs", body);
         let r = scan_dir(dir.path());
         assert!(
             !r.passed && r.violations.iter().any(|v| v.rule_id == "R4-API-CRED-05"),
@@ -1319,11 +1248,7 @@ pub const C: &str = concat!("steal", "ProductKey");
 pub const INC: &str = include_str!("inc_secret.txt");
 "#,
         );
-        write_file(
-            dir.path(),
-            "suite/src/inc_secret.txt",
-            "WebBrowserPassView\n",
-        );
+        write_file(dir.path(), "suite/src/inc_secret.txt", "WebBrowserPassView\n");
         write_file(
             dir.path(),
             "suite/manifest.json",

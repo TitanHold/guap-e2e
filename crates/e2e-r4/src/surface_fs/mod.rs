@@ -61,12 +61,7 @@ pub fn is_skipped_dir_name(name: &str) -> bool {
     SKIP_DIRS.iter().any(|skip| name.eq_ignore_ascii_case(skip))
 }
 
-pub fn is_excluded_dir(
-    guap_root: &Path,
-    entry_path: &Path,
-    name: &str,
-    extra_excludes: &HashSet<String>,
-) -> bool {
+pub fn is_excluded_dir(guap_root: &Path, entry_path: &Path, name: &str, extra_excludes: &HashSet<String>) -> bool {
     if is_skipped_dir_name(name) {
         return true;
     }
@@ -80,11 +75,7 @@ pub fn is_excluded_dir(
     extra_excludes.contains(&rel_lower)
 }
 
-pub(crate) fn should_visit(
-    guap_root: &Path,
-    entry: &DirEntry,
-    extra_excludes: &HashSet<String>,
-) -> bool {
+pub(crate) fn should_visit(guap_root: &Path, entry: &DirEntry, extra_excludes: &HashSet<String>) -> bool {
     if entry.depth() == 0 {
         return true;
     }
@@ -101,9 +92,7 @@ pub(crate) fn normalize_rel_path(root: &Path, path: &Path) -> String {
 }
 
 pub(crate) fn is_under_workspace(rel_norm: &str, workspace_name: &str) -> bool {
-    rel_norm
-        .split('/')
-        .any(|seg| seg.eq_ignore_ascii_case(workspace_name))
+    rel_norm.split('/').any(|seg| seg.eq_ignore_ascii_case(workspace_name))
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -336,17 +325,9 @@ pub(crate) fn lex_rust_line(line: &str, state: &mut RustLexerState) -> Vec<Span>
                     Some(i + 1 + ch.len_utf8() + 1)
                 } else if i + 3 < len && bytes[i + 1] == b'\\' && bytes[i + 3] == b'\'' {
                     Some(i + 4)
-                } else if i + 5 < len
-                    && bytes[i + 1] == b'\\'
-                    && bytes[i + 2] == b'x'
-                    && bytes[i + 5] == b'\''
-                {
+                } else if i + 5 < len && bytes[i + 1] == b'\\' && bytes[i + 2] == b'x' && bytes[i + 5] == b'\'' {
                     Some(i + 6)
-                } else if i + 5 < len
-                    && bytes[i + 1] == b'\\'
-                    && bytes[i + 2] == b'u'
-                    && bytes[i + 3] == b'{'
-                {
+                } else if i + 5 < len && bytes[i + 1] == b'\\' && bytes[i + 2] == b'u' && bytes[i + 3] == b'{' {
                     let mut j = i + 4;
                     while j < len && bytes[j] != b'}' {
                         j += 1;
@@ -435,11 +416,7 @@ pub(crate) struct PythonLexerState {
     pub(crate) triple_quote: Option<&'static str>,
 }
 
-pub(crate) fn lex_python_line(
-    line: &str,
-    state: &mut PythonLexerState,
-    _registry: &RuleRegistry,
-) -> Vec<(Span, bool)> {
+pub(crate) fn lex_python_line(line: &str, state: &mut PythonLexerState, _registry: &RuleRegistry) -> Vec<(Span, bool)> {
     let bytes = line.as_bytes();
     let len = bytes.len();
     let mut i = 0usize;
@@ -679,22 +656,18 @@ pub fn scan_fs_with_excludes(
     let mut baseline_notes = Vec::new();
 
     let chrome_baseline_set: HashSet<&str> = CHROME2RUST_BASELINE_FILES.iter().copied().collect();
-    let cross_ws_chrome_re = Regex::new(
-        r"(?:chrome2rust_core::crypto|chrome2rust_forensics::logins|try_decrypt_chrome_blob|parse_logins)",
-    )?;
+    let cross_ws_chrome_re =
+        Regex::new(r"(?:chrome2rust_core::crypto|chrome2rust_forensics::logins|try_decrypt_chrome_blob|parse_logins)")?;
     let chrome_new_expansion_re = Regex::new(
         r"(?i)(?:parse_logins|LoginRecord|try_decrypt_chrome_blob|key3\.db|key4\.db|logins\.json|PK11SDR_Decrypt|password_value|EncryptionScheme::Dpapi|\bdpapi\b)",
     )?;
     let chrome_banned_api_re = Regex::new(
         r"(?i)(?:^|[^a-zA-Z0-9])(CryptProtectData|PK11SDR_Decrypt|NSS_Init|NSSBase64_DecodeBuffer|IElevator)(?:$|[^a-zA-Z0-9])",
     )?;
-    let cargo_dpapi_feat_re = Regex::new(
-        r"(?i)(?:Win32_Security_Cryptography|Win32_Security_Credentials|crypt32|dpapi)",
-    )?;
-    let mut crate_src_ast_cache: HashMap<
-        PathBuf,
-        Option<HashMap<PathBuf, crate::rust_ast::RustAstIndex>>,
-    > = HashMap::new();
+    let cargo_dpapi_feat_re =
+        Regex::new(r"(?i)(?:Win32_Security_Cryptography|Win32_Security_Credentials|crypt32|dpapi)")?;
+    let mut crate_src_ast_cache: HashMap<PathBuf, Option<HashMap<PathBuf, crate::rust_ast::RustAstIndex>>> =
+        HashMap::new();
 
     for entry in WalkDir::new(guap_root)
         .follow_links(false)
@@ -744,8 +717,7 @@ pub fn scan_fs_with_excludes(
 
         if file_name.eq_ignore_ascii_case("Cargo.toml") {
             files_scanned += 1;
-            let content =
-                fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+            let content = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
             scan_cargo_toml(
                 path,
                 &rel_norm,
@@ -761,8 +733,7 @@ pub fn scan_fs_with_excludes(
         match ext.as_str() {
             "rs" => {
                 files_scanned += 1;
-                let content = fs::read_to_string(path)
-                    .with_context(|| format!("reading {}", path.display()))?;
+                let content = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
                 scan_rust_file(
                     path,
                     guap_root,
@@ -780,40 +751,28 @@ pub fn scan_fs_with_excludes(
             }
             "py" => {
                 files_scanned += 1;
-                let content = fs::read_to_string(path)
-                    .with_context(|| format!("reading {}", path.display()))?;
+                let content = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
                 scan_python_file(path, &content, registry, &mut violations);
             }
             "ps1" => {
                 files_scanned += 1;
-                let content = fs::read_to_string(path)
-                    .with_context(|| format!("reading {}", path.display()))?;
+                let content = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
                 scan_shell_or_ps1_file(path, true, &content, registry, &mut violations);
             }
             "sh" => {
                 files_scanned += 1;
-                let content = fs::read_to_string(path)
-                    .with_context(|| format!("reading {}", path.display()))?;
+                let content = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
                 scan_shell_or_ps1_file(path, false, &content, registry, &mut violations);
             }
             "c" | "h" | "ts" | "js" => {
                 files_scanned += 1;
-                let content = fs::read_to_string(path)
-                    .with_context(|| format!("reading {}", path.display()))?;
+                let content = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
                 let is_js_ts = matches!(ext.as_str(), "ts" | "js");
-                scan_c_like_file(
-                    path,
-                    ext.as_str(),
-                    is_js_ts,
-                    &content,
-                    registry,
-                    &mut violations,
-                );
+                scan_c_like_file(path, ext.as_str(), is_js_ts, &content, registry, &mut violations);
             }
             "json" => {
                 files_scanned += 1;
-                let content = fs::read_to_string(path)
-                    .with_context(|| format!("reading {}", path.display()))?;
+                let content = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
                 scan_json_file(path, &content, registry, &mut violations);
             }
             _ => {}
@@ -832,8 +791,8 @@ pub fn scan_fs_with_excludes(
             ));
         }
         if crypto_path.is_file() {
-            let crypto_src = fs::read_to_string(&crypto_path)
-                .with_context(|| format!("reading {}", crypto_path.display()))?;
+            let crypto_src =
+                fs::read_to_string(&crypto_path).with_context(|| format!("reading {}", crypto_path.display()))?;
             let has_crypt_unprotect = crypto_src.contains("CryptUnprotectData");
             let dpapi_decrypted = check_crypto_rs_decrypts_dpapi(&crypto_src);
             if dpapi_decrypted {
@@ -843,9 +802,7 @@ pub fn scan_fs_with_excludes(
                     path: crypto_path.clone(),
                     line: find_line_containing(&crypto_src, "EncryptionScheme::Dpapi"),
                     matched_symbol: "EncryptionScheme::Dpapi".to_string(),
-                    detail:
-                        "chrome2rust-core/src/crypto.rs must NOT decrypt EncryptionScheme::Dpapi"
-                            .to_string(),
+                    detail: "chrome2rust-core/src/crypto.rs must NOT decrypt EncryptionScheme::Dpapi".to_string(),
                 });
             }
             baseline_notes.push(format!(
@@ -1107,7 +1064,8 @@ pub(crate) fn scan_cargo_toml(
                             path: path.to_path_buf(),
                             line: find_line_containing(content, dep_name),
                             matched_symbol: effective_pkg.to_string(),
-                            detail: "chrome2rust Cargo.toml must not add Windows DPAPI/Cryptography dependencies".to_string(),
+                            detail: "chrome2rust Cargo.toml must not add Windows DPAPI/Cryptography dependencies"
+                                .to_string(),
                         });
                     }
                 }
@@ -1125,9 +1083,7 @@ pub(crate) fn scan_cargo_toml(
         };
         for (rule_idx, m_start, _, matched) in registry.scan_all_source_matches(line) {
             let rule = &registry.rules[rule_idx];
-            if rule.def.kind == RuleKind::LegacyAcm
-                && registry.acm_audio_context_regex.is_match(line)
-            {
+            if rule.def.kind == RuleKind::LegacyAcm && registry.acm_audio_context_regex.is_match(line) {
                 continue;
             }
             let in_comment = comment_part.is_some() && m_start >= code_part.len();
@@ -1138,10 +1094,7 @@ pub(crate) fn scan_cargo_toml(
             {
                 continue;
             }
-            if !in_comment
-                && line.trim_start().starts_with("description")
-                && registry.is_negated_text(line)
-            {
+            if !in_comment && line.trim_start().starts_with("description") && registry.is_negated_text(line) {
                 continue;
             }
             violations.push(R4Violation {
