@@ -399,6 +399,7 @@ for raw in sys.stdin:
 struct ModeGuard;
 impl ModeGuard {
     fn set(val: &str) -> Self {
+        // SAFETY: All callers hold `ENV_LOCK`, serializing process-environment mutations across test threads in this binary.
         unsafe {
             std::env::set_var("MOCK_GUAP_MODE", val);
         }
@@ -407,6 +408,7 @@ impl ModeGuard {
 }
 impl Drop for ModeGuard {
     fn drop(&mut self) {
+        // SAFETY: `ModeGuard` is dropped while `ENV_LOCK` is still held by the enclosing test frame (`_g` declared before `_m`).
         unsafe {
             std::env::remove_var("MOCK_GUAP_MODE");
         }
