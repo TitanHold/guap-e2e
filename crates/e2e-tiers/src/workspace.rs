@@ -93,6 +93,7 @@ pub fn run_command_with_timeout(cmd: &mut Command, timeout: Duration) -> anyhow:
             }
             Err(e) => {
                 let _ = child.kill();
+                let _ = child.wait();
                 let _ = out_handle.join();
                 let _ = err_handle.join();
                 return Err(e).context("error waiting for child process");
