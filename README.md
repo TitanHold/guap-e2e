@@ -107,9 +107,9 @@ cargo test --offline --workspace
 
 See the flagship [GUAP Roadmap](https://github.com/TitanHold/guap/blob/main/ROADMAP.md) for the full Dual-Mode schedule. Planned `guap-e2e` Tier-4 verification additions:
 
-- **Catalog Parity Across Target Modes:** Validate `target_mode` (`live-host` | `offline-artifact` | `dual`) registration across all `326` MCP tools and `10` domain suites.
+- **Catalog Parity Across Target Modes:** Validate `target_mode` (`live-host` | `offline-artifact` | `dual`) registration across all `329` MCP tools and `10` domain suites.
 - **Read-Only Refusal (`-32003`) Enforcement:** Verify all mutating tools fail closed with JSON-RPC `-32003` when executed under `--profile usb-forensics`.
-- **Zero-Write Evidence Integrity:** Confirm block-level evidence image checksums remain unchanged before and after `usb_offline_triage` runs, alongside explicit `VOLUME_ENCRYPTED`, `HIBERNATION_ACTIVE`, and `LIVE_ONLY_SKIPPED` handling.
+- **Zero-Write Evidence Integrity:** Confirm block-level evidence image checksums remain unchanged before and after `usb_offline_triage` runs, alongside explicit `VOLUME_ENCRYPTED`, `HIBERNATION_ACTIVE`, `SYSTEM_HIVE_MISSING`, and `LIVE_ONLY_SKIPPED` handling.
 
 ---
 

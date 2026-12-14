@@ -54,7 +54,7 @@ struct CliArgs {
     #[arg(long = "target", default_value = "all")]
     target: String,
 
-    /// Root GUAP directory containing the 9 Cargo workspaces (defaults to $GUAP_ROOT or sibling workspace root).
+    /// Root GUAP directory containing the 12 ecosystem workspaces (11 Cargo + Python mail2mail; defaults to $GUAP_ROOT or sibling workspace root).
     #[arg(long = "guap-root")]
     guap_root: Option<PathBuf>,
 
@@ -252,15 +252,93 @@ fn format_human_summary(report: &UnifiedE2eReport) -> String {
     out
 }
 
+fn replace_prefix_case_insensitive(text: &str, needle: &str, replacement: &str, require_sep_boundary: bool) -> String {
+    if needle.is_empty() {
+        return text.to_string();
+    }
+    let text_lower = text.to_ascii_lowercase();
+    let needle_lower = needle.to_ascii_lowercase();
+    if text_lower.len() != text.len() || needle_lower.len() != needle.len() {
+        return text.replace(needle, replacement);
+    }
+    let bytes = text.as_bytes();
+    let nlen = needle_lower.len();
+    let mut out = String::with_capacity(text.len());
+    let mut pos = 0usize;
+    while let Some(rel) = text_lower[pos..].find(&needle_lower) {
+        let idx = pos + rel;
+        let end = idx + nlen;
+        let boundary_ok = if require_sep_boundary {
+            let left_ok = idx == 0
+                || matches!(
+                    bytes[idx - 1],
+                    b' ' | b'\t' | b'\n' | b'\r' | b':' | b'(' | b'[' | b'\'' | b'"' | b',' | b';'
+                );
+            let right_ok = end < bytes.len() && matches!(bytes[end], b'/' | b'\\');
+            left_ok && right_ok
+        } else {
+            true
+        };
+        if boundary_ok {
+            out.push_str(&text[pos..idx]);
+            out.push_str(replacement);
+            pos = end;
+        } else {
+            out.push_str(&text[pos..idx + 1]);
+            pos = idx + 1;
+        }
+    }
+    out.push_str(&text[pos..]);
+    out
+}
+
 fn sanitize_guap_root_text(text: &str, guap_root: &str) -> String {
-    let trimmed = guap_root.trim_end_matches(['/', '\\']);
+    let trimmed = guap_root.trim().trim_end_matches(['/', '\\']);
     if trimmed.is_empty() {
         return text.to_string();
     }
-    let slash_norm = trimmed.replace('\\', "/");
-    let mut out = text.replace(trimmed, "<GUAP_ROOT>");
-    if slash_norm != trimmed {
-        out = out.replace(&slash_norm, "<GUAP_ROOT>");
+    let is_relative_dot = matches!(trimmed, "." | "..");
+    let stripped_verbatim = trimmed
+        .strip_prefix(r"\\?\")
+        .or_else(|| trimmed.strip_prefix("//?/"))
+        .unwrap_or(trimmed);
+
+    let is_windows_drive = stripped_verbatim.len() >= 2
+        && stripped_verbatim.as_bytes()[0].is_ascii_alphabetic()
+        && stripped_verbatim.as_bytes()[1] == b':';
+
+    let mut candidates: Vec<String> = Vec::new();
+    let mut push_candidate = |c: String| {
+        if !c.is_empty() && !candidates.iter().any(|existing| existing.eq_ignore_ascii_case(&c)) {
+            candidates.push(c);
+        }
+    };
+
+    if is_windows_drive {
+        let slash = stripped_verbatim.replace('\\', "/");
+        let back = stripped_verbatim.replace('/', "\\");
+        push_candidate(format!(r"\\?\{back}"));
+        push_candidate(format!("//?/{slash}"));
+        push_candidate(back);
+        push_candidate(slash);
+    } else {
+        push_candidate(trimmed.to_string());
+        push_candidate(trimmed.replace('\\', "/"));
+        if stripped_verbatim != trimmed {
+            push_candidate(stripped_verbatim.to_string());
+            push_candidate(stripped_verbatim.replace('\\', "/"));
+        }
+    }
+
+    let mut out = text.to_string();
+    for cand in candidates {
+        if is_windows_drive {
+            out = replace_prefix_case_insensitive(&out, &cand, "<GUAP_ROOT>", false);
+        } else if is_relative_dot {
+            out = replace_prefix_case_insensitive(&out, &cand, "<GUAP_ROOT>", true);
+        } else {
+            out = out.replace(&cand, "<GUAP_ROOT>");
+        }
     }
     out.replace("<GUAP_ROOT>\\", "<GUAP_ROOT>/")
 }
@@ -604,6 +682,23 @@ mod tests {
         let md = format_test_ready_markdown(&report);
         assert!(!md.contains("Users\\alice"));
         assert!(md.contains("<GUAP_ROOT>/chrome2rust\\crates/chrome2rust-forensics/src/logins.rs"));
+
+        // Verbatim \\?\ prefix + mixed Windows drive/directory casing
+        let verbatim_note = r"file: \\?\C:\USERS\ALICE\Work\GUAP\chrome2rust\src\logins.rs";
+        assert_eq!(
+            sanitize_guap_root_text(verbatim_note, r"c:\Users\alice\Work\GUAP"),
+            r"file: <GUAP_ROOT>/chrome2rust\src\logins.rs"
+        );
+
+        // Relative '.' and '..' roots redact path prefixes without corrupting filenames like logins.rs
+        assert_eq!(
+            sanitize_guap_root_text("present: ../chrome2rust/src/logins.rs", ".."),
+            "present: <GUAP_ROOT>/chrome2rust/src/logins.rs"
+        );
+        assert_eq!(
+            sanitize_guap_root_text("present: ./chrome2rust/src/logins.rs", "."),
+            "present: <GUAP_ROOT>/chrome2rust/src/logins.rs"
+        );
     }
 
     #[test]

@@ -10,6 +10,9 @@ license = "Apache-2.0"
 homepage = "https://guap.ca/guap-e2e/"
 repository = "https://github.com/TitanHold/guap-e2e"
 
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
 [workspace.dependencies]
 e2e-fixtures = { path = "crates/e2e-fixtures" }
 e2e-tiers = { path = "crates/e2e-tiers" }
