@@ -274,10 +274,23 @@ fn mcp_registry_enforces_32003_precedence_and_guap_rollback_contract() {
         .unwrap();
     assert_eq!(live_unconfirmed["error"]["code"], JsonRpcError::POLICY_DENIED);
 
-    let live_confirmed = reg
+    // Unissued synthetic snapshot is rejected by server-side snapshot authentication (-32003)
+    let live_unissued = reg
         .handle_jsonrpc_request(&json!({
             "jsonrpc": "2.0",
             "id": 10,
+            "method": "guap/rollback",
+            "params": { "snapshot": snap, "dry_run": false, "confirm_destructive": true }
+        }))
+        .unwrap();
+    assert_eq!(live_unissued["error"]["code"], JsonRpcError::POLICY_DENIED);
+
+    // Once registered as server-issued, live rollback executes and consumes the snapshot
+    reg.register_issued_snapshot(snap.clone());
+    let live_confirmed = reg
+        .handle_jsonrpc_request(&json!({
+            "jsonrpc": "2.0",
+            "id": 11,
             "method": "guap/rollback",
             "params": { "snapshot": snap, "dry_run": false, "confirm_destructive": true }
         }))
@@ -288,6 +301,17 @@ fn mcp_registry_enforces_32003_precedence_and_guap_rollback_contract() {
         calls.lock().unwrap().as_slice(),
         &[("rb-e2e-1".to_string(), true), ("rb-e2e-1".to_string(), false)]
     );
+
+    // Replaying consumed snapshot is rejected (-32003)
+    let live_replay = reg
+        .handle_jsonrpc_request(&json!({
+            "jsonrpc": "2.0",
+            "id": 12,
+            "method": "guap/rollback",
+            "params": { "snapshot": snap, "dry_run": false, "confirm_destructive": true }
+        }))
+        .unwrap();
+    assert_eq!(live_replay["error"]["code"], JsonRpcError::POLICY_DENIED);
 
     // RollbackStore roundtrip
     let dir = TempDir::new().unwrap();
