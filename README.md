@@ -103,13 +103,13 @@ cargo test --offline --workspace
 
 ---
 
-## Roadmap: Live-Host & USB-Forensics Verification (Planned)
+## Live-Host & USB-Forensics Verification (Tier 1–4 Implemented)
 
-See the flagship [GUAP Roadmap](https://github.com/TitanHold/guap/blob/main/ROADMAP.md) for the full Dual-Mode schedule. Planned `guap-e2e` Tier-4 verification additions:
+See the flagship [GUAP Roadmap](https://github.com/TitanHold/guap/blob/main/ROADMAP.md) for the full Dual-Mode architecture. Implemented `guap-e2e` Tier 1–4 verification (`396` checks across `79` fixtures and `56` R4 rules):
 
-- **Catalog Parity Across Target Modes:** Validate `target_mode` (`live-host` | `offline-artifact` | `dual`) registration across all `329` MCP tools and `10` domain suites.
-- **Read-Only Refusal (`-32003`) Enforcement:** Verify all mutating tools fail closed with JSON-RPC `-32003` when executed under `--profile usb-forensics`.
-- **Zero-Write Evidence Integrity:** Confirm block-level evidence image checksums remain unchanged before and after `usb_offline_triage` runs, alongside explicit `VOLUME_ENCRYPTED`, `HIBERNATION_ACTIVE`, `SYSTEM_HIVE_MISSING`, and `LIVE_ONLY_SKIPPED` handling.
+- **Catalog Parity Across Target Modes:** Validates `target_mode` (`live-host` | `offline-artifact` | `dual`) registration across all `329` MCP tools and `10` domain suites.
+- **Read-Only Refusal (`-32003`) Enforcement:** Verifies mutating tools fail closed with JSON-RPC `-32003` when executed under `--profile usb-forensics`.
+- **Zero-Write Evidence Integrity:** Verifies evidence-root immutability during `usb_offline_triage` alongside explicit `VOLUME_ENCRYPTED`, `HIBERNATION_ACTIVE`, `SYSTEM_HIVE_MISSING`, and `LIVE_ONLY_SKIPPED` handling.
 
 ---
 
