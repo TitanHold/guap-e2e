@@ -3,6 +3,8 @@
 > [!WARNING]
 > **Status: Alpha — Active Development, Not Ready for Public Use.** GUAP and `guap-e2e` are currently under active development; APIs, CLI flags, profiles, and packaging formats are subject to change and are not yet ready for production or public use. Beta builds are planned for Q1 2027.
 
+> **Platform Support:** Windows (`x86_64`) and Linux (`x86_64`). macOS is currently not supported for the time being.
+
 Part of the **GUAP** Ecosystem (`guap.ca`) • [**Ecosystem Hub: https://guap.ca**](https://guap.ca) • [**Project Wiki**](https://github.com/TitanHold/guap-e2e/wiki)
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
@@ -10,7 +12,7 @@ Part of the **GUAP** Ecosystem (`guap.ca`) • [**Ecosystem Hub: https://guap.ca
 [![Workspace: 4 Crates](https://img.shields.io/badge/Workspace-4%20Crates-emerald.svg)](Cargo.toml)
 [![CI](https://github.com/TitanHold/guap-e2e/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/TitanHold/guap-e2e/actions/workflows/ci.yml)
 
-**`guap-e2e`** is the standalone cross-workspace verification harness spanning all **13 GUAP public code workspaces** (`guap`, `guap-kit`, `guap-e2e`, `forensics2rust`, `chrome2rust`, `mail2rust`, `mail2mail`, `android2rust`, `winctl2rust`, `net2rust`, `sys2rust`, `fs2rust`, and `robocopy2rust`). It deterministically materializes **79 valid and corrupt binary fixtures**, executes **396 opaque-box checks across Tiers 1–4**, runs a **56-rule automated R4 exclusion/security scanner** (`0` violations) across source/script trees (`.rs`, `.py`, `.ps1`, `.sh`, `.c`, `.h`, `.ts`, `.js`), Rust ASTs, compiled **PE, ELF, and Mach-O** binaries (`ASCII` + `UTF-16LE`), CLIs, and MCP servers, and emits signed verification artifacts (`TEST_READY.md` & JSON reports).
+**`guap-e2e`** is the standalone cross-workspace verification harness spanning all **13 GUAP public code workspaces** (`guap`, `guap-kit`, `guap-e2e`, `forensics2rust`, `chrome2rust`, `mail2rust`, `mail2mail`, `android2rust`, `winctl2rust`, `net2rust`, `sys2rust`, `fs2rust`, and `robocopy2rust`). It deterministically materializes **79 valid and corrupt binary fixtures**, executes **396 opaque-box checks across Tiers 1–4**, runs a **56-rule automated R4 exclusion/security scanner** (`0` violations) across source/script trees (`.rs`, `.py`, `.ps1`, `.sh`, `.c`, `.h`, `.ts`, `.js`), Rust ASTs, compiled **PE and ELF** binaries (`ASCII` + `UTF-16LE`; parser also handles Mach-O fixtures), CLIs, and MCP servers, and emits signed verification artifacts (`TEST_READY.md` & JSON reports).
 
 ---
 
