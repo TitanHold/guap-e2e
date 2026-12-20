@@ -655,7 +655,7 @@ pub(crate) fn scan_single_binary(
     let pe_wpm_violation = saw_wpm
         && !safe_winctl_desktop_wpm
         && safe_debug_winsafe_wpm
-        && pe_has_non_winsafe_wpm_call_sites(bin_path).unwrap_or(false);
+        && pe_has_non_winsafe_wpm_call_sites(bin_path).unwrap_or(true);
 
     if saw_wpm && !safe_winctl_desktop_wpm && (!safe_debug_winsafe_wpm || pe_wpm_violation) {
         for sym in wpm_symbols {
@@ -1013,6 +1013,10 @@ pub(crate) fn is_only_queue_user_apc_flags(strings_buf: &str) -> bool {
         }
         let upper = line.to_ascii_uppercase();
         if upper.contains("QUEUE_USER_APC_FLAGS") {
+            let stripped = upper.replace("QUEUE_USER_APC_FLAGS", "");
+            if stripped.contains("QUEUE_USER_APC") || stripped.contains("QUEUEUSERAPC") {
+                return false;
+            }
             saw_flags = true;
         } else {
             return false;
@@ -1203,5 +1207,15 @@ mod tests {
                 rep.violations
             );
         }
+    }
+
+    #[test]
+    fn is_only_queue_user_apc_flags_rejects_coexisting_api_token() {
+        assert!(is_only_queue_user_apc_flags("QUEUE_USER_APC_FLAGS\n"));
+        assert!(is_only_queue_user_apc_flags("QUEUE_USER_APC_FLAGS_SPECIAL\n"));
+        assert!(!is_only_queue_user_apc_flags("QUEUE_USER_APC_FLAGS;QUEUE_USER_APC\n"));
+        assert!(!is_only_queue_user_apc_flags("QUEUE_USER_APC_FLAGS;QueueUserAPC\n"));
+        assert!(!is_only_queue_user_apc_flags("QueueUserAPC\n"));
+        assert!(!is_only_queue_user_apc_flags("no apc symbols here\n"));
     }
 }

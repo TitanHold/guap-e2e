@@ -927,6 +927,33 @@ pub(crate) fn check_name_token(
     }
 }
 
+pub(crate) fn find_toml_comment_hash(line: &str) -> Option<usize> {
+    let bytes = line.as_bytes();
+    let mut i = 0usize;
+    let mut quote: Option<u8> = None;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if q == b'"' && b == b'\\' {
+                i = (i + 2).min(bytes.len());
+                continue;
+            }
+            if b == q {
+                quote = None;
+            }
+            i += 1;
+            continue;
+        }
+        if b == b'"' || b == b'\'' {
+            quote = Some(b);
+        } else if b == b'#' {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
 pub(crate) fn scan_cargo_toml(
     path: &Path,
     rel_norm: &str,
@@ -1077,7 +1104,7 @@ pub(crate) fn scan_cargo_toml(
 
     for (idx, line) in content.lines().enumerate() {
         let line_no = idx + 1;
-        let (code_part, comment_part) = match line.find('#') {
+        let (code_part, comment_part) = match find_toml_comment_hash(line) {
             Some(pos) => (&line[..pos], Some(&line[pos..])),
             None => (line, None),
         };
@@ -1106,5 +1133,46 @@ pub(crate) fn scan_cargo_toml(
                 detail: format!("Cargo.toml violation: {}", rule.def.description),
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::rules::RuleRegistry;
+    use regex::Regex;
+    use std::path::Path;
+
+    #[test]
+    fn find_toml_comment_hash_ignores_hashes_inside_quotes() {
+        assert_eq!(find_toml_comment_hash(r#"name = "foo # not cred2rust""#), None);
+        assert_eq!(find_toml_comment_hash(r#"name = 'foo # not cred2rust'"#), None);
+        assert_eq!(
+            find_toml_comment_hash(r##"name = "foo \"# not cred2rust" # real comment"##),
+            Some(31)
+        );
+        assert_eq!(find_toml_comment_hash(r#"# full line comment"#), Some(0));
+        assert_eq!(find_toml_comment_hash(r#"foo = "bar" # comment"#), Some(12));
+    }
+
+    #[test]
+    fn scan_cargo_toml_rejects_hash_negation_inside_string_literal() {
+        let registry = RuleRegistry::compile().unwrap();
+        let dpapi_re = Regex::new(r"(?i)dpapi").unwrap();
+        let mut crates = 0usize;
+        let mut violations = Vec::new();
+        scan_cargo_toml(
+            Path::new("suite/Cargo.toml"),
+            "suite/Cargo.toml",
+            "[package]\nname = \"suite\"\nversion = \"0.1.0\"\n[package.metadata]\nnote = \"# not CredEnumerateW\"\n",
+            &registry,
+            &dpapi_re,
+            &mut crates,
+            &mut violations,
+        );
+        assert!(
+            violations.iter().any(|v| v.rule_id == "R4-API-CRED-01"),
+            "hash inside TOML string literal must not suppress R4 violation, got {violations:?}"
+        );
     }
 }

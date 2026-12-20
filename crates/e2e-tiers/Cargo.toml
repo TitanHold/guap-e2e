@@ -18,7 +18,6 @@ path = "src/bin/mock_guap_suite.rs"
 [dependencies]
 e2e-fixtures.workspace = true
 guap-table.workspace = true
-guap-export.workspace = true
 guap-mcp.workspace = true
 anyhow.workspace = true
 hex.workspace = true
@@ -27,3 +26,6 @@ serde_json.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
 walkdir.workspace = true
+
+[dev-dependencies]
+guap-export.workspace = true
