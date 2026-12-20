@@ -927,31 +927,103 @@ pub(crate) fn check_name_token(
     }
 }
 
-pub(crate) fn find_toml_comment_hash(line: &str) -> Option<usize> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TomlStringState {
+    None,
+    Basic,
+    Literal,
+    MultilineBasic,
+    MultilineLiteral,
+}
+
+pub(crate) fn find_toml_comment_hash_with_state(line: &str, state: &mut TomlStringState) -> Option<usize> {
     let bytes = line.as_bytes();
     let mut i = 0usize;
-    let mut quote: Option<u8> = None;
+    let mut comment_hash: Option<usize> = None;
     while i < bytes.len() {
         let b = bytes[i];
-        if let Some(q) = quote {
-            if q == b'"' && b == b'\\' {
-                i = (i + 2).min(bytes.len());
-                continue;
+        match *state {
+            TomlStringState::Basic => {
+                if b == b'\\' {
+                    i = (i + 2).min(bytes.len());
+                    continue;
+                }
+                if b == b'"' {
+                    *state = TomlStringState::None;
+                }
+                i += 1;
             }
-            if b == q {
-                quote = None;
+            TomlStringState::Literal => {
+                if b == b'\'' {
+                    *state = TomlStringState::None;
+                }
+                i += 1;
             }
-            i += 1;
-            continue;
+            TomlStringState::MultilineBasic => {
+                if b == b'\\' {
+                    i = (i + 2).min(bytes.len());
+                    continue;
+                }
+                if b == b'"' && i + 3 <= bytes.len() && bytes[i + 1] == b'"' && bytes[i + 2] == b'"' {
+                    let mut run = 3usize;
+                    while i + run < bytes.len() && bytes[i + run] == b'"' {
+                        run += 1;
+                    }
+                    i += run;
+                    *state = TomlStringState::None;
+                    continue;
+                }
+                i += 1;
+            }
+            TomlStringState::MultilineLiteral => {
+                if b == b'\'' && i + 3 <= bytes.len() && bytes[i + 1] == b'\'' && bytes[i + 2] == b'\'' {
+                    let mut run = 3usize;
+                    while i + run < bytes.len() && bytes[i + run] == b'\'' {
+                        run += 1;
+                    }
+                    i += run;
+                    *state = TomlStringState::None;
+                    continue;
+                }
+                i += 1;
+            }
+            TomlStringState::None => {
+                if b == b'"' {
+                    if i + 3 <= bytes.len() && bytes[i + 1] == b'"' && bytes[i + 2] == b'"' {
+                        *state = TomlStringState::MultilineBasic;
+                        i += 3;
+                    } else {
+                        *state = TomlStringState::Basic;
+                        i += 1;
+                    }
+                } else if b == b'\'' {
+                    if i + 3 <= bytes.len() && bytes[i + 1] == b'\'' && bytes[i + 2] == b'\'' {
+                        *state = TomlStringState::MultilineLiteral;
+                        i += 3;
+                    } else {
+                        *state = TomlStringState::Literal;
+                        i += 1;
+                    }
+                } else if b == b'#' {
+                    comment_hash = Some(i);
+                    break;
+                } else {
+                    i += 1;
+                }
+            }
         }
-        if b == b'"' || b == b'\'' {
-            quote = Some(b);
-        } else if b == b'#' {
-            return Some(i);
-        }
-        i += 1;
     }
-    None
+    // Single-line TOML strings cannot span lines; reset if left unterminated.
+    if matches!(*state, TomlStringState::Basic | TomlStringState::Literal) {
+        *state = TomlStringState::None;
+    }
+    comment_hash
+}
+
+#[cfg(test)]
+pub(crate) fn find_toml_comment_hash(line: &str) -> Option<usize> {
+    let mut state = TomlStringState::None;
+    find_toml_comment_hash_with_state(line, &mut state)
 }
 
 pub(crate) fn scan_cargo_toml(
@@ -1102,9 +1174,10 @@ pub(crate) fn scan_cargo_toml(
         *crates_scanned += 1;
     }
 
+    let mut toml_string_state = TomlStringState::None;
     for (idx, line) in content.lines().enumerate() {
         let line_no = idx + 1;
-        let (code_part, comment_part) = match find_toml_comment_hash(line) {
+        let (code_part, comment_part) = match find_toml_comment_hash_with_state(line, &mut toml_string_state) {
             Some(pos) => (&line[..pos], Some(&line[pos..])),
             None => (line, None),
         };
@@ -1173,6 +1246,84 @@ mod tests {
         assert!(
             violations.iter().any(|v| v.rule_id == "R4-API-CRED-01"),
             "hash inside TOML string literal must not suppress R4 violation, got {violations:?}"
+        );
+    }
+
+    #[test]
+    fn scan_cargo_toml_rejects_hash_negation_inside_multiline_strings() {
+        let registry = RuleRegistry::compile().unwrap();
+        let dpapi_re = Regex::new(r"(?i)dpapi").unwrap();
+
+        // Multiline basic string (""") with escaped triple quotes and trailing extra quote
+        let mut crates_basic = 0usize;
+        let mut basic_violations = Vec::new();
+        let basic_toml = concat!(
+            "[package]\n",
+            "name = \"suite\"\n",
+            "version = \"0.1.0\"\n",
+            "[package.metadata]\n",
+            "note = \"\"\"\n",
+            "# not CredEnumerateW\n",
+            "escaped \\\"\\\"\\\" # still inside CredEnumerateW\n",
+            "\"\"\"\" # not CredEnumerateW\n",
+        );
+        scan_cargo_toml(
+            Path::new("suite/Cargo.toml"),
+            "suite/Cargo.toml",
+            basic_toml,
+            &registry,
+            &dpapi_re,
+            &mut crates_basic,
+            &mut basic_violations,
+        );
+        let basic_lines: Vec<Option<usize>> = basic_violations
+            .iter()
+            .filter(|v| v.rule_id == "R4-API-CRED-01")
+            .map(|v| v.line)
+            .collect();
+        assert!(
+            basic_lines.contains(&Some(6)) && basic_lines.contains(&Some(7)),
+            "expected R4-API-CRED-01 on lines 6 and 7 inside multiline basic string, got {basic_violations:?}"
+        );
+        assert!(
+            !basic_lines.contains(&Some(8)),
+            "real comment after closing \"\"\"\" must be allowed to negate, got {basic_violations:?}"
+        );
+
+        // Multiline literal string (''') where backslash does NOT escape closing quotes
+        let mut crates_lit = 0usize;
+        let mut lit_violations = Vec::new();
+        let lit_toml = concat!(
+            "[package]\n",
+            "name = \"suite\"\n",
+            "version = \"0.1.0\"\n",
+            "[package.metadata]\n",
+            "note = '''\n",
+            "# not CredEnumerateW\n",
+            "trailing \\\n",
+            "''' # not CredEnumerateW\n",
+        );
+        scan_cargo_toml(
+            Path::new("suite/Cargo.toml"),
+            "suite/Cargo.toml",
+            lit_toml,
+            &registry,
+            &dpapi_re,
+            &mut crates_lit,
+            &mut lit_violations,
+        );
+        let lit_lines: Vec<Option<usize>> = lit_violations
+            .iter()
+            .filter(|v| v.rule_id == "R4-API-CRED-01")
+            .map(|v| v.line)
+            .collect();
+        assert!(
+            lit_lines.contains(&Some(6)),
+            "expected R4-API-CRED-01 on line 6 inside multiline literal string, got {lit_violations:?}"
+        );
+        assert!(
+            !lit_lines.contains(&Some(8)),
+            "real comment after closing ''' must be allowed to negate, got {lit_violations:?}"
         );
     }
 }
