@@ -1,4 +1,4 @@
-﻿[target.'cfg(all(windows, target_env = "msvc"))']
+[target.'cfg(all(windows, target_env = "msvc"))']
 rustflags = ["-C", "link-arg=/STACK:16777216"]
 
 [target.'cfg(all(windows, target_env = "gnu"))']

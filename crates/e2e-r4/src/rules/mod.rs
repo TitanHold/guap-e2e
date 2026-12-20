@@ -141,7 +141,7 @@ pub fn all_rule_defs() -> Vec<RuleDef> {
             allow_negation_in_comments: true,
             allow_negation_in_strings: true,
         },
-        // 3..8. Credential / Secret Dumping APIs (R4-API-CRED-01..06)
+        // 3..10. Credential / Secret Dumping APIs (R4-API-CRED-01..08)
         RuleDef {
             rule_id: "R4-API-CRED-01",
             category: "credential_api",
