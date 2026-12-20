@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "e2e-fixtures"
 version.workspace = true
 edition.workspace = true
