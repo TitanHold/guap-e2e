@@ -8,7 +8,7 @@
 <!-- GUAP-ALPHA-START -->
 ## v1 Alpha Pre-Release
 
-- **Initial v1 Alpha Release (`2026.12.15-9e16`)**: [GUAP-E2E v1 Alpha (2026.12.15-9e16)](https://github.com/TitanHold/guap-e2e/releases/tag/2026.12.15-9e16) *(Windows `x86_64` and Linux `x86_64`; macOS not currently supported)*.
+- **Initial v1 Alpha Release (`2026.12.20-89b6`)**: [GUAP-E2E v1 Alpha (2026.12.20-89b6)](https://github.com/TitanHold/guap-e2e/releases/tag/2026.12.20-89b6) *(Windows `x86_64` and Linux `x86_64`; macOS not currently supported)*.
 <!-- GUAP-ALPHA-END -->
 
 Part of the **GUAP** Ecosystem (`guap.ca`) • [**Ecosystem Hub: https://guap.ca**](https://guap.ca) • [**Project Wiki**](https://github.com/TitanHold/guap-e2e/wiki)
