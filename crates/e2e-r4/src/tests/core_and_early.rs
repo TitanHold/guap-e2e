@@ -789,12 +789,57 @@ mod tests {
         "pub fn check_flags() { let _ = windows::Win32::System::Threading::QUEUE_USER_APC_FLAGS(0); }\n",
     );
 
-    // 4. Debug binaries with winsafe unused FFI symbols + QUEUE_USER_APC_FLAGS + net2rust redacted keyMaterial
-    write_bytes(
-            dir.path(),
-            "forensics2rust/target/debug/forensics2rust-win32.exe",
-            b"MZ\x90\x00\x007winsafe4user7handles5hhook\0SetWindowsHookExW\x007winsafe6kernel7handles8hprocess\0WriteProcessMemory\0QUEUE_USER_APC_FLAGS\0",
-        );
+    // 4. Debug binaries with winsafe unused FFI symbols + QUEUE_USER_APC_FLAGS + net2rust redacted keyMaterial.
+    //    Use a minimal valid PE32+ x86_64 header with a valid import+symbol table (no .text calls to WPM)
+    //    because pe_has_non_winsafe_wpm_call_sites fails closed on truncated/malformed headers.
+    let mut pe = vec![0u8; 0x600];
+    pe[0..2].copy_from_slice(b"MZ");
+    let pe_off = 0x80usize;
+    pe[0x3C..0x40].copy_from_slice(&(pe_off as u32).to_le_bytes());
+    pe[pe_off..pe_off + 4].copy_from_slice(b"PE\0\0");
+    pe[pe_off + 4..pe_off + 6].copy_from_slice(&0x8664u16.to_le_bytes()); // x86_64
+    pe[pe_off + 6..pe_off + 8].copy_from_slice(&2u16.to_le_bytes()); // 2 sections (.rdata, .text)
+    pe[pe_off + 12..pe_off + 16].copy_from_slice(&0x400u32.to_le_bytes()); // sym_off
+    pe[pe_off + 16..pe_off + 20].copy_from_slice(&1u32.to_le_bytes()); // num_syms = 1
+    pe[pe_off + 20..pe_off + 22].copy_from_slice(&240u16.to_le_bytes()); // opt_hdr_size
+    let opt = pe_off + 24;
+    pe[opt..opt + 2].copy_from_slice(&0x020Bu16.to_le_bytes()); // PE32+
+    pe[opt + 24..opt + 32].copy_from_slice(&0x0000_0001_4000_0000u64.to_le_bytes()); // image_base
+    pe[opt + 108..opt + 112].copy_from_slice(&2u32.to_le_bytes()); // num_dd = 2
+    pe[opt + 120..opt + 124].copy_from_slice(&0x1000u32.to_le_bytes()); // import_rva
+    let sec0 = opt + 240; // .rdata at RVA 0x1000, raw 0x200
+    pe[sec0..sec0 + 6].copy_from_slice(b".rdata");
+    pe[sec0 + 8..sec0 + 12].copy_from_slice(&0x200u32.to_le_bytes());
+    pe[sec0 + 12..sec0 + 16].copy_from_slice(&0x1000u32.to_le_bytes());
+    pe[sec0 + 16..sec0 + 20].copy_from_slice(&0x200u32.to_le_bytes());
+    pe[sec0 + 20..sec0 + 24].copy_from_slice(&0x200u32.to_le_bytes());
+    pe[sec0 + 36..sec0 + 40].copy_from_slice(&0x4000_0040u32.to_le_bytes());
+    let sec1 = sec0 + 40; // .text at RVA 0x2000, raw 0x480 (empty exec region)
+    pe[sec1..sec1 + 5].copy_from_slice(b".text");
+    pe[sec1 + 8..sec1 + 12].copy_from_slice(&0x80u32.to_le_bytes());
+    pe[sec1 + 12..sec1 + 16].copy_from_slice(&0x2000u32.to_le_bytes());
+    pe[sec1 + 16..sec1 + 20].copy_from_slice(&0x80u32.to_le_bytes());
+    pe[sec1 + 20..sec1 + 24].copy_from_slice(&0x480u32.to_le_bytes());
+    pe[sec1 + 36..sec1 + 40].copy_from_slice(&0x6000_0020u32.to_le_bytes());
+    // Import descriptor at raw 0x200 (RVA 0x1000) -> OFT 0x1040, FT 0x1050
+    pe[0x200..0x204].copy_from_slice(&0x1040u32.to_le_bytes());
+    pe[0x210..0x214].copy_from_slice(&0x1050u32.to_le_bytes());
+    // Lookup thunk entry at raw 0x240 -> hint/name RVA 0x1060
+    pe[0x240..0x248].copy_from_slice(&0x1060u64.to_le_bytes());
+    // Hint/name entry at raw 0x260: 2-byte hint + "WriteProcessMemory\0"
+    let wpm_name = b"WriteProcessMemory\0";
+    pe[0x262..0x262 + wpm_name.len()].copy_from_slice(wpm_name);
+    // Symbol entry at raw 0x400: "_RNvCsabc12_7winsafe6kernel7handles8hprocess" in section 2 (.text)
+    let str_tbl_off = 0x400usize + 18;
+    pe[0x404..0x408].copy_from_slice(&4u32.to_le_bytes()); // string table offset 4
+    pe[0x40C..0x40E].copy_from_slice(&2i16.to_le_bytes()); // section 2 (.text)
+    let sym_name = b"_RNvCsabc12_7winsafe6kernel7handles8hprocess8HPROCESS18WriteProcessMemory\0";
+    let str_tbl_len = (4 + sym_name.len()) as u32;
+    pe[str_tbl_off..str_tbl_off + 4].copy_from_slice(&str_tbl_len.to_le_bytes());
+    pe[str_tbl_off + 4..str_tbl_off + 4 + sym_name.len()].copy_from_slice(sym_name);
+    let markers = b"7winsafe4user7handles5hhook\0SetWindowsHookExW\x007winsafe6kernel7handles8hprocess\0WriteProcessMemory\0QUEUE_USER_APC_FLAGS\0";
+    pe[0x500..0x500 + markers.len()].copy_from_slice(markers);
+    write_bytes(dir.path(), "forensics2rust/target/debug/forensics2rust-win32.exe", &pe);
     write_bytes(
         dir.path(),
         "net2rust/target/debug/net2rust-win32.exe",
