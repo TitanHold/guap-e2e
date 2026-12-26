@@ -100,28 +100,45 @@ pub(crate) fn read_cstr_at(f: &mut File, file_len: u64, off: u64, max_len: usize
 }
 
 pub(crate) fn pe_has_non_winsafe_wpm_call_sites(bin_path: &Path) -> Result<bool> {
+    const MAX_PE_HEADER_READ: usize = 1024 * 1024;
     let mut f = File::open(bin_path)?;
     let file_len = f.metadata()?.len();
     if file_len < 0x100 {
-        return Ok(false);
+        // Fail closed: cannot verify a truncated/non-PE binary importing WriteProcessMemory.
+        return Ok(true);
     }
-    let hdr_read_len = (file_len as usize).min(16384);
+    let hdr_read_len = file_len.min(16384) as usize;
     let mut hdr = vec![0u8; hdr_read_len];
     f.read_exact(&mut hdr)?;
     if &hdr[0..2] != b"MZ" {
-        return Ok(false);
+        return Ok(true);
     }
     let Some(e_lfanew) = read_u32_le(&hdr, 0x3C) else {
-        return Ok(false);
+        return Ok(true);
     };
     let pe_off = e_lfanew as usize;
-    if e_lfanew < 0x40 || pe_off + 24 > hdr.len() || &hdr[pe_off..pe_off + 4] != b"PE\0\0" {
-        return Ok(false);
+    if e_lfanew < 0x40
+        || (pe_off as u64)
+            .checked_add(24)
+            .is_none_or(|end| end > file_len || end > MAX_PE_HEADER_READ as u64)
+    {
+        return Ok(true);
+    }
+    if pe_off + 24 > hdr.len() {
+        let prev_len = hdr.len();
+        let needed = pe_off + 24;
+        hdr.resize(needed, 0);
+        f.seek(SeekFrom::Start(prev_len as u64))?;
+        f.read_exact(&mut hdr[prev_len..needed])?;
+    }
+    if &hdr[pe_off..pe_off + 4] != b"PE\0\0" {
+        return Ok(true);
     }
     let coff_off = pe_off + 4;
     let machine = read_u16_le(&hdr, coff_off).unwrap_or(0);
     if machine != 0x8664 {
-        return Ok(false);
+        // Fail closed on non-x86_64 binaries (e.g. ARM64, x86) whose call sites we cannot disassemble.
+        return Ok(true);
     }
     let num_sections = read_u16_le(&hdr, coff_off + 2).unwrap_or(0) as usize;
     let sym_off = read_u32_le(&hdr, coff_off + 8).unwrap_or(0);
@@ -129,11 +146,23 @@ pub(crate) fn pe_has_non_winsafe_wpm_call_sites(bin_path: &Path) -> Result<bool>
     let opt_hdr_size = read_u16_le(&hdr, coff_off + 16).unwrap_or(0) as usize;
     let opt_off = coff_off + 20;
     let sec_tbl_off = opt_off + opt_hdr_size;
-    if opt_hdr_size < 128 || sec_tbl_off + num_sections * 40 > hdr.len() {
-        return Ok(false);
+    let Some(sec_tbl_bytes) = num_sections.checked_mul(40) else {
+        return Ok(true);
+    };
+    let Some(sec_tbl_end) = sec_tbl_off.checked_add(sec_tbl_bytes) else {
+        return Ok(true);
+    };
+    if opt_hdr_size < 128 || (sec_tbl_end as u64) > file_len || sec_tbl_end > MAX_PE_HEADER_READ {
+        return Ok(true);
+    }
+    if sec_tbl_end > hdr.len() {
+        let prev_len = hdr.len();
+        hdr.resize(sec_tbl_end, 0);
+        f.seek(SeekFrom::Start(prev_len as u64))?;
+        f.read_exact(&mut hdr[prev_len..sec_tbl_end])?;
     }
     if read_u16_le(&hdr, opt_off).unwrap_or(0) != 0x020B {
-        return Ok(false);
+        return Ok(true);
     }
     let image_base = read_u64_le(&hdr, opt_off + 24).unwrap_or(0);
     let num_dd = read_u32_le(&hdr, opt_off + 108).unwrap_or(0);
@@ -465,4 +494,66 @@ pub(crate) fn pe_has_non_winsafe_wpm_call_sites(bin_path: &Path) -> Result<bool>
         }
     }
     Ok(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn write_stub_pe(
+        dir: &Path,
+        name: &str,
+        pe_off: usize,
+        machine: u16,
+        opt_magic: u16,
+        num_sections: u16,
+    ) -> PathBuf {
+        let opt_hdr_size = 240usize;
+        let sec_tbl_end = pe_off + 24 + opt_hdr_size + (num_sections as usize) * 40;
+        let mut buf = vec![0u8; sec_tbl_end.max(0x200)];
+        buf[0..2].copy_from_slice(b"MZ");
+        buf[0x3C..0x40].copy_from_slice(&(pe_off as u32).to_le_bytes());
+        buf[pe_off..pe_off + 4].copy_from_slice(b"PE\0\0");
+        buf[pe_off + 4..pe_off + 6].copy_from_slice(&machine.to_le_bytes());
+        buf[pe_off + 6..pe_off + 8].copy_from_slice(&num_sections.to_le_bytes());
+        buf[pe_off + 20..pe_off + 22].copy_from_slice(&(opt_hdr_size as u16).to_le_bytes());
+        buf[pe_off + 24..pe_off + 26].copy_from_slice(&opt_magic.to_le_bytes());
+        let path = dir.join(name);
+        std::fs::write(&path, &buf).unwrap();
+        path
+    }
+
+    #[test]
+    fn pe_wpm_check_fails_closed_on_non_x86_64_or_malformed_headers() {
+        let dir = tempfile::tempdir().unwrap();
+
+        let tiny = dir.path().join("tiny.bin");
+        std::fs::write(&tiny, b"MZshort").unwrap();
+        assert!(pe_has_non_winsafe_wpm_call_sites(&tiny).unwrap());
+
+        let non_pe = dir.path().join("non_pe.bin");
+        std::fs::write(&non_pe, vec![0x7Fu8; 0x200]).unwrap();
+        assert!(pe_has_non_winsafe_wpm_call_sites(&non_pe).unwrap());
+
+        let arm64 = write_stub_pe(dir.path(), "arm64.exe", 0x80, 0xAA64, 0x020B, 1);
+        assert!(pe_has_non_winsafe_wpm_call_sites(&arm64).unwrap());
+
+        let x86 = write_stub_pe(dir.path(), "x86.exe", 0x80, 0x014C, 0x010B, 1);
+        assert!(pe_has_non_winsafe_wpm_call_sites(&x86).unwrap());
+
+        let pe32_magic = write_stub_pe(dir.path(), "pe32.exe", 0x80, 0x8664, 0x010B, 1);
+        assert!(pe_has_non_winsafe_wpm_call_sites(&pe32_magic).unwrap());
+
+        // Header > 16 KiB must still be read and fail closed when imports are missing.
+        let large_hdr = write_stub_pe(dir.path(), "large_hdr.exe", 0x5000, 0x8664, 0x020B, 2);
+        assert!(pe_has_non_winsafe_wpm_call_sites(&large_hdr).unwrap());
+
+        // Header beyond MAX_PE_HEADER_READ (1 MiB) fails closed.
+        let huge_path = dir.path().join("huge_hdr.exe");
+        let mut huge = vec![0u8; 0x200];
+        huge[0..2].copy_from_slice(b"MZ");
+        huge[0x3C..0x40].copy_from_slice(&(0x20_0000u32).to_le_bytes());
+        std::fs::write(&huge_path, &huge).unwrap();
+        assert!(pe_has_non_winsafe_wpm_call_sites(&huge_path).unwrap());
+    }
 }
