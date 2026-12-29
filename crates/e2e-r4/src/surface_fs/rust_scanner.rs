@@ -980,9 +980,22 @@ pub(crate) fn scan_rust_file(
                 continue;
             };
             let candidate = parent_dir.join(inc_rel);
-            if let Ok(meta) = std::fs::metadata(&candidate)
-                && meta.len() <= 2 * 1024 * 1024
-                && let Ok(raw_bytes) = std::fs::read(&candidate)
+            let Ok(sym_meta) = std::fs::symlink_metadata(&candidate) else {
+                continue;
+            };
+            if !sym_meta.is_file() {
+                continue;
+            }
+            let (Ok(canon_root), Ok(canon_cand)) =
+                (std::fs::canonicalize(guap_root), std::fs::canonicalize(&candidate))
+            else {
+                continue;
+            };
+            if !canon_cand.starts_with(&canon_root) {
+                continue;
+            }
+            if sym_meta.len() <= 2 * 1024 * 1024
+                && let Ok(raw_bytes) = std::fs::read(&canon_cand)
             {
                 let inc_line_no = line_of_byte(pos);
                 let macro_kw = if is_bytes { "include_bytes!" } else { "include_str!" };
@@ -1103,4 +1116,51 @@ pub(crate) fn is_line_negated_at_pos(
         }
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::rules::RuleRegistry;
+    use regex::Regex;
+    use tempfile::TempDir;
+
+    #[test]
+    fn include_str_does_not_escape_guap_root() {
+        let outer = TempDir::new().unwrap();
+        let secret = outer.path().join("outside_secret.txt");
+        std::fs::write(&secret, "WebBrowserPassView\n").unwrap();
+
+        let root = outer.path().join("workspace_root");
+        std::fs::create_dir_all(root.join("suite/src")).unwrap();
+        let rs_path = root.join("suite/src/lib.rs");
+        let src = r#"pub const OUTSIDE: &str = include_str!("../../../outside_secret.txt");"#;
+        std::fs::write(&rs_path, src).unwrap();
+
+        let registry = RuleRegistry::compile().unwrap();
+        let baseline: HashSet<&str> = HashSet::new();
+        let cross_re = Regex::new("never_match").unwrap();
+        let exp_re = Regex::new("never_match").unwrap();
+        let ban_re = Regex::new("never_match").unwrap();
+        let mut cache = HashMap::new();
+        let mut violations = Vec::new();
+        scan_rust_file(
+            &rs_path,
+            &root,
+            &HashSet::new(),
+            "suite/src/lib.rs",
+            src,
+            &registry,
+            &baseline,
+            &cross_re,
+            &exp_re,
+            &ban_re,
+            &mut cache,
+            &mut violations,
+        );
+        assert!(
+            violations.is_empty(),
+            "include_str! escaping guap_root must not be read, got {violations:?}"
+        );
+    }
 }

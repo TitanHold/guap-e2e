@@ -18,7 +18,7 @@ use crate::util::{FIXED_ISO_TIMESTAMP, sha256_hex, write_file_deterministic};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use walkdir::WalkDir;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -108,7 +108,7 @@ pub fn materialize_all(base_dir: &Path) -> Result<MaterializedFixtures> {
 
     let mut files = BTreeMap::new();
     let mut total_bytes = 0u64;
-    for entry in WalkDir::new(base_dir).sort_by_file_name() {
+    for entry in WalkDir::new(base_dir).follow_links(false).sort_by_file_name() {
         let entry = entry?;
         if !entry.file_type().is_file() {
             continue;
@@ -171,7 +171,7 @@ fn verify_r4_zero_credentials(fixtures: &MaterializedFixtures) -> Result<String>
     ];
     let mut scanned = 0usize;
     for dir in valid_dirs {
-        for entry in WalkDir::new(dir) {
+        for entry in WalkDir::new(dir).follow_links(false) {
             let entry = entry?;
             if !entry.file_type().is_file() {
                 continue;
@@ -218,7 +218,20 @@ pub fn verify_fixture_integrity(fixtures: &MaterializedFixtures) -> Result<Fixtu
     let mut details = Vec::new();
     let mut verified_files = 0usize;
     for (rel, expected) in &manifest.files {
-        let full = fixtures.root.join(rel);
+        let rel_path = Path::new(rel);
+        ensure!(
+            !rel.is_empty() && rel_path.components().all(|c| matches!(c, Component::Normal(_))),
+            "invalid manifest relative path: {:?}",
+            rel
+        );
+        let full = fixtures.root.join(rel_path);
+        let sym_meta =
+            std::fs::symlink_metadata(&full).with_context(|| format!("missing materialized fixture {}", rel))?;
+        ensure!(
+            sym_meta.is_file(),
+            "materialized fixture {} is not a regular file (symlinks rejected)",
+            rel
+        );
         let data = std::fs::read(&full).with_context(|| format!("missing materialized fixture {}", rel))?;
         ensure!(
             data.len() as u64 == expected.size_bytes,
@@ -257,7 +270,7 @@ pub fn verify_fixture_integrity(fixtures: &MaterializedFixtures) -> Result<Fixtu
         manifest.total_files
     );
     let mut disk_file_count = 0usize;
-    for entry in WalkDir::new(&fixtures.root) {
+    for entry in WalkDir::new(&fixtures.root).follow_links(false) {
         let entry = entry?;
         if entry.file_type().is_file() {
             disk_file_count += 1;
@@ -382,5 +395,28 @@ mod tests {
         let utf16_secret = util::utf16le_bytes("Authorization: Bearer leaked_token");
         std::fs::write(fixtures.sys_fs_dir.join("sample_page.html"), &utf16_secret).unwrap();
         assert!(verify_r4_zero_credentials(&fixtures).is_err());
+    }
+
+    #[test]
+    fn test_verify_integrity_rejects_manifest_path_traversal() {
+        let outer = TempDir::new().unwrap();
+        let outside = outer.path().join("outside.txt");
+        std::fs::write(&outside, b"outside").unwrap();
+
+        let fx_dir = outer.path().join("fx");
+        let fixtures = materialize_all(&fx_dir).unwrap();
+        let manifest_path = fx_dir.join("fixture_manifest.json");
+        let mut manifest: FixtureManifest = serde_json::from_slice(&std::fs::read(&manifest_path).unwrap()).unwrap();
+        manifest.files.insert(
+            "../outside.txt".to_string(),
+            ManifestEntry {
+                size_bytes: 7,
+                sha256: sha256_hex(b"outside"),
+            },
+        );
+        manifest.total_files += 1;
+        manifest.total_bytes += 7;
+        std::fs::write(&manifest_path, serde_json::to_vec(&manifest).unwrap()).unwrap();
+        assert!(verify_fixture_integrity(&fixtures).is_err());
     }
 }
