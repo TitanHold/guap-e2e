@@ -100,10 +100,12 @@ cargo run --offline --bin guap-e2e -- --r4-check --guap-root .. --exclude-dir <d
 
 ```powershell
 # Fast harness unit & mock tests (deterministic, offline)
-cargo check --offline --workspace --tests
+cargo fmt --check
+cargo clippy --workspace --all-targets --offline -- -D warnings
 cargo test --offline -p e2e-fixtures -p e2e-runner
 cargo test --offline -p e2e-tiers --test tiers_catalog --test tiers_mock_e2e
 cargo test --offline -p e2e-r4 -- --skip live_guap_workspace_compliance_scan
+cargo deny --locked check advisories bans licenses sources
 
 # Live cross-workspace E2E & compliance tests (across all 13 public GUAP code workspaces)
 cargo test --offline --workspace
