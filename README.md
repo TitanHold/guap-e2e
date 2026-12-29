@@ -14,7 +14,7 @@
 Part of the **GUAP** Ecosystem (`guap.ca`) • [**Ecosystem Hub: https://guap.ca**](https://guap.ca) • [**Project Wiki**](https://github.com/TitanHold/guap-e2e/wiki)
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Rust: 2024](https://img.shields.io/badge/Rust-2024%20(1.89%2B)-orange.svg)](Cargo.toml)
+[![Rust: 2024](https://img.shields.io/badge/Rust-2024%20(1.92%2B)-orange.svg)](Cargo.toml)
 [![Workspace: 4 Crates](https://img.shields.io/badge/Workspace-4%20Crates-emerald.svg)](Cargo.toml)
 [![CI](https://github.com/TitanHold/guap-e2e/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/TitanHold/guap-e2e/actions/workflows/ci.yml)
 
