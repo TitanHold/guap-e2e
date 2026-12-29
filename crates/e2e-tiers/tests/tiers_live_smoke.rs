@@ -82,7 +82,10 @@ fn find_or_build_binary(root: &Path, ws_dir: &Path, bin_name: &str, pkg: &str) -
     let out = Command::new("cargo")
         .current_dir(ws_dir)
         .env_remove("CARGO_TARGET_DIR")
-        .args(["build", "--offline", "-p", pkg])
+        .env_remove("CARGO_BUILD_TARGET_DIR")
+        .args(["build", "--offline", "--target-dir"])
+        .arg(ws_dir.join("target"))
+        .args(["-p", pkg])
         .output()
         .expect("spawn cargo build");
     assert!(
