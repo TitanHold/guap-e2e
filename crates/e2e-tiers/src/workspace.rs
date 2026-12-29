@@ -220,16 +220,17 @@ impl WorkspaceSession {
                     return Ok(None);
                 };
                 let cli_pkg = format!("{bin_name}-cli");
+                let local_target_dir = ws_dir.join("target");
                 let build_res = if ws_dir.join("crates").join(&cli_pkg).join("Cargo.toml").is_file() {
                     let mut cmd = Command::new("cargo");
-                    // Binaries are always looked up under `<workspace>/target`, so build there
-                    // even when the caller exports a shared CARGO_TARGET_DIR.
-                    cmd.current_dir(&ws_dir).env_remove("CARGO_TARGET_DIR").args([
-                        "build",
-                        "--offline",
-                        "-p",
-                        &cli_pkg,
-                    ]);
+                    // Binaries are always looked up under `<workspace>/target`, so pass `--target-dir`
+                    // explicitly to override CARGO_TARGET_DIR, CARGO_BUILD_TARGET_DIR, and config.toml.
+                    cmd.current_dir(&ws_dir)
+                        .env_remove("CARGO_TARGET_DIR")
+                        .env_remove("CARGO_BUILD_TARGET_DIR")
+                        .args(["build", "--offline", "--target-dir"])
+                        .arg(&local_target_dir)
+                        .args(["-p", &cli_pkg]);
                     let out = run_command_with_timeout(&mut cmd, CARGO_TIMEOUT);
                     match out {
                         Ok(o) if o.success() => Ok(()),
@@ -246,7 +247,10 @@ impl WorkspaceSession {
                     let mut fb = Command::new("cargo");
                     fb.current_dir(&ws_dir)
                         .env_remove("CARGO_TARGET_DIR")
-                        .args(["build", "--offline", "--workspace"]);
+                        .env_remove("CARGO_BUILD_TARGET_DIR")
+                        .args(["build", "--offline", "--target-dir"])
+                        .arg(&local_target_dir)
+                        .arg("--workspace");
                     let fb_out = run_command_with_timeout(&mut fb, CARGO_TIMEOUT)?;
                     if fb_out.success() {
                         Ok(())

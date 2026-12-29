@@ -83,7 +83,10 @@ fn find_or_build_guap_binary(root: &Path) -> Option<PathBuf> {
     let out = Command::new("cargo")
         .current_dir(&guap_dir)
         .env_remove("CARGO_TARGET_DIR")
-        .args(["build", "--offline", "-p", "guap-cli"])
+        .env_remove("CARGO_BUILD_TARGET_DIR")
+        .args(["build", "--offline", "--target-dir"])
+        .arg(guap_dir.join("target"))
+        .args(["-p", "guap-cli"])
         .output()
         .expect("spawn cargo build for guap-cli");
     assert!(
