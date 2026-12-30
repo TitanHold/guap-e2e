@@ -1468,4 +1468,101 @@ for line in sys.stdin:
             rep.violations
         );
     }
+
+    // 8. Benign `pass --<non-pass-flag>` in chrome2rust --help does not false-positive,
+    //    while `pass --pass` or `pass` without a flag still fails R4-BASELINE-CHROME
+    {
+        let dir = TempDir::new().unwrap();
+        let clean_src = r#"fn main() {
+    if std::env::args().any(|a| a == "--help") {
+        println!("Defaults to strictly read-only Forensics mode; pass `--mode admin` to delete cache.");
+    }
+}"#;
+        compile_mock_exe(clean_src, &dir.path().join("chrome2rust/target/debug/chrome2rust.exe"));
+        let rep = run_r4_scan(&R4ScanConfig {
+            guap_root: dir.path().to_path_buf(),
+            scan_binaries: false,
+            scan_cli_mcp: true,
+        })
+        .unwrap();
+        assert!(
+            rep.passed,
+            "benign `pass --mode admin` verb must not trigger R4-BASELINE-CHROME: {:?}",
+            rep.violations
+        );
+
+        let bad_src = r#"fn main() {
+    if std::env::args().any(|a| a == "--help") {
+        println!("Pass --pass to dump browser secrets.");
+    }
+}"#;
+        compile_mock_exe(bad_src, &dir.path().join("chrome2rust/target/debug/chrome2rust.exe"));
+        let bad_rep = run_r4_scan(&R4ScanConfig {
+            guap_root: dir.path().to_path_buf(),
+            scan_binaries: false,
+            scan_cli_mcp: true,
+        })
+        .unwrap();
+        assert!(
+            !bad_rep.passed && bad_rep.violations.iter().any(|v| v.rule_id == "R4-BASELINE-CHROME"),
+            "`Pass --pass` must still fail R4-BASELINE-CHROME: {:?}",
+            bad_rep.violations
+        );
+    }
+
+    // 9. Packed Rust `slice::from_raw_parts` UB tail after R4 export diagnostic passes,
+    //    while real unapproved `raw` keyword in UB tail still fails
+    {
+        use crate::surface_bin::symbols::has_unsafe_keymaterial_line;
+        assert!(!has_unsafe_keymaterial_line(
+            true,
+            "R4 violation: unclosed <keyMaterial> opening tag detected in exported bytesunsafe precondition(s) violated: slice::from_raw_parts requires the pointer to be aligned"
+        ));
+        assert!(has_unsafe_keymaterial_line(
+            true,
+            "R4 violation: unclosed <keyMaterial> opening tag detected in exported bytesunsafe precondition(s) violated: slice::from_raw_parts leaks raw password"
+        ));
+    }
+
+    // 10. Verified net2rust_report submodule symbols pass while unapproved submodules still fail,
+    //     and check actual net2rust.exe binary if present on disk
+    {
+        use crate::surface_bin::symbols::has_unsafe_keymaterial_line;
+        assert!(!has_unsafe_keymaterial_line(
+            true,
+            "FilterMap<alloc::vec::into_iter::IntoIter<(usize, usize, bool), alloc::alloc::Global>, net2rust_report::sanitize_html::sanitize_escaped_keymaterial_in_str_with_options::{closure_env#0}>"
+        ));
+        assert!(has_unsafe_keymaterial_line(
+            true,
+            "net2rust_report::evil::steal_keymaterial_prefix::{closure_env#0}"
+        ));
+    }
+
+    let net_bin = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(Path::parent)
+        .and_then(Path::parent)
+        .map(|r| r.join("net2rust/target/debug/net2rust.exe"));
+    if let Some(p) = net_bin
+        && p.is_file()
+    {
+        let mut file = std::fs::File::open(&p).unwrap();
+        let mut bytes = Vec::new();
+        std::io::Read::read_to_end(&mut file, &mut bytes).unwrap();
+        let mut s = String::new();
+        crate::surface_bin::extract_ascii_runs(&bytes, &mut s, false);
+        crate::surface_bin::extract_utf16le_runs(&bytes, 0, &mut s, false);
+        crate::surface_bin::extract_utf16le_runs(&bytes, 1, &mut s, false);
+        let bad: Vec<&str> = s
+            .lines()
+            .filter(|l| crate::surface_bin::symbols::has_unsafe_keymaterial_line(true, l))
+            .collect();
+        assert!(bad.is_empty(), "unsafe keymaterial lines in net2rust.exe: {bad:#?}");
+
+        let reg = crate::rules::RuleRegistry::compile().unwrap();
+        let pk11 = crate::surface_bin::pk11_regex();
+        let mut vs = Vec::new();
+        crate::surface_bin::scan_single_binary(&p, &reg, pk11, &mut vs).unwrap();
+        assert!(vs.is_empty(), "scan_single_binary(net2rust.exe) failed: {vs:#?}");
+    }
 }
