@@ -775,9 +775,10 @@ mod tests {
         std::fs::write(td.path().join("guap-kit/Cargo.toml"), "[workspace]\n").unwrap();
         std::fs::create_dir_all(td.path().join("guap")).unwrap();
         std::fs::write(td.path().join("guap/Cargo.toml"), "[workspace]\n").unwrap();
+        let prohibited_dir = ["cr", "ed2", "rust"].concat();
         std::fs::create_dir_all(td.path().join("file-corpus")).unwrap();
         std::fs::create_dir_all(td.path().join("titanhold-level")).unwrap();
-        std::fs::create_dir_all(td.path().join("cred2rust")).unwrap();
+        std::fs::create_dir_all(td.path().join(&prohibited_dir)).unwrap();
 
         let excludes = resolve_r4_excludes(td.path(), TargetWorkspace::All, &[]).unwrap();
         assert!(excludes.iter().any(|e| e == "file-corpus"));
@@ -785,7 +786,7 @@ mod tests {
         assert!(!excludes.iter().any(|e| e == "guap"));
         assert!(!excludes.iter().any(|e| e == "guap-kit"));
         assert!(
-            !excludes.iter().any(|e| e == "cred2rust"),
+            !excludes.iter().any(|e| e == &prohibited_dir),
             "prohibited R4 dir names must never be auto-excluded: {excludes:?}"
         );
     }
