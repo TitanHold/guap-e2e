@@ -326,7 +326,7 @@ impl<'a> LazyRustAst<'a> {
                         }
                         let src_text = if p == self.path {
                             self.content.to_string()
-                        } else if let Ok(txt) = fs::read_to_string(p) {
+                        } else if let Ok(txt) = super::read_source_text_lossy(p) {
                             txt
                         } else {
                             read_failed = true;

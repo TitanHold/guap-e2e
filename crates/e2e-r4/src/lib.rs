@@ -85,6 +85,24 @@ pub fn collect_effective_excludes(guap_root: &Path, explicit_excludes: &[String]
     out
 }
 
+pub fn is_prohibited_dir_name(name: &str) -> Result<bool> {
+    let registry = RuleRegistry::compile()?;
+    for (idx, _, _, _) in registry.scan_all_source_matches(name) {
+        let rule = &registry.rules[idx];
+        if !matches!(
+            rule.def.category,
+            "cred2rust" | "credential_tool" | "injection_tool" | "legacy_tool"
+        ) {
+            continue;
+        }
+        if rule.def.kind == rules::RuleKind::LegacyAcm && registry.acm_audio_context_regex.is_match(name) {
+            continue;
+        }
+        return Ok(true);
+    }
+    Ok(false)
+}
+
 pub fn run_r4_scan(cfg: &R4ScanConfig) -> Result<R4Report> {
     run_r4_scan_with_excludes(cfg, &[])
 }

@@ -648,13 +648,32 @@ pub(crate) fn is_benign_keymaterial_symbol_line(is_net2rust_bin: bool, lower: &s
                     let sym_s = km_s - km_in_name;
                     let sym_e = sym_s + name.len();
                     if sym_e <= collapsed.len() && &collapsed[sym_s..sym_e] == name {
-                        if is_exact_symbol_right_boundary(&collapsed[sym_e..])
-                            && sym_s >= crate_prefix.len()
-                            && &collapsed[sym_s - crate_prefix.len()..sym_s] == crate_prefix
-                            && is_exact_module_left_boundary(&collapsed[..sym_s - crate_prefix.len()])
-                        {
-                            found_match = Some(sym_e);
-                            break;
+                        if is_exact_symbol_right_boundary(&collapsed[sym_e..]) {
+                            let direct_match = sym_s >= crate_prefix.len()
+                                && &collapsed[sym_s - crate_prefix.len()..sym_s] == crate_prefix
+                                && is_exact_module_left_boundary(&collapsed[..sym_s - crate_prefix.len()]);
+                            let submod_match = crate_prefix == "net2rust_report::"
+                                && [
+                                    "sanitize_html::",
+                                    "verify_formats::",
+                                    "json_scan::",
+                                    "verify_bytes::",
+                                    "html_encoded::",
+                                    "tag_tokens::",
+                                    "csv_context::",
+                                ]
+                                .iter()
+                                .any(|sub| {
+                                    let full_len = crate_prefix.len() + sub.len();
+                                    sym_s >= full_len
+                                        && &collapsed[sym_s - sub.len()..sym_s] == *sub
+                                        && &collapsed[sym_s - full_len..sym_s - sub.len()] == crate_prefix
+                                        && is_exact_module_left_boundary(&collapsed[..sym_s - full_len])
+                                });
+                            if direct_match || submod_match {
+                                found_match = Some(sym_e);
+                                break;
+                            }
                         }
                         if ((crate_prefix == "net2rust_core::r4::" && has_core_v0)
                             || (crate_prefix == "net2rust_report::" && has_report_v0))
@@ -938,6 +957,14 @@ pub(crate) fn scrub_r4_header_redaction_block(s: &str) -> String {
         .replace("x-xsrf-tokenx-secretx-session-id", "")
 }
 
+pub(crate) fn is_benign_rust_ub_tail(s: &str) -> bool {
+    let stripped = s.replace("from_raw_parts", "from_parts");
+    s.starts_with("unsafe precondition(s) violated: ")
+        && !s.contains("keymaterial")
+        && !has_unapproved_diag_context(&stripped)
+        && (s.contains("ptr::") || s.contains("slice::") || s.contains("hint::") || s.contains("str::"))
+}
+
 pub(crate) fn is_safe_keymaterial_tag_line(lower: &str) -> bool {
     const SAFE_DIAG_EXACT: &[&str] = &[
         "r4 violation: unclosed <keymaterial> opening tag detected in exported bytes",
@@ -1008,8 +1035,10 @@ pub(crate) fn is_safe_keymaterial_tag_line(lower: &str) -> bool {
                 return false;
             }
             let after_scrubbed = scrub_radio_meta(after_diag);
+            let after_is_benign_ub = is_benign_rust_ub_tail(after_diag);
             if !after_diag.is_empty()
                 && !after_diag.contains("keymaterial")
+                && !after_is_benign_ub
                 && has_unapproved_diag_context(&after_scrubbed)
             {
                 return false;
@@ -1018,7 +1047,7 @@ pub(crate) fn is_safe_keymaterial_tag_line(lower: &str) -> bool {
                 || matched_str.ends_with("in exported bytes"))
                 && !lower[end_pos..].starts_with(' ')
                 && !lower[end_pos..].starts_with('\t')
-                && !has_unapproved_diag_context(&after_scrubbed);
+                && (after_is_benign_ub || !has_unapproved_diag_context(&after_scrubbed));
             if !after_diag.is_empty()
                 && !after_diag.contains("keymaterial")
                 && !is_merged_rdata_after_gated
@@ -1060,13 +1089,7 @@ pub(crate) fn is_safe_keymaterial_tag_line(lower: &str) -> bool {
             && lower[after_km..].starts_with("</")
         {
             let after_frag = &lower[after_km + 2..];
-            let is_benign_ub_tail = after_frag.starts_with("unsafe precondition(s) violated: ")
-                && !after_frag.contains("keymaterial")
-                && !has_unapproved_diag_context(after_frag)
-                && (after_frag.contains("ptr::")
-                    || after_frag.contains("slice::")
-                    || after_frag.contains("hint::")
-                    || after_frag.contains("str::"));
+            let is_benign_ub_tail = is_benign_rust_ub_tail(after_frag);
             if after_frag.is_empty() || is_benign_ub_tail {
                 pos = lower.len();
                 safe_floor = pos;

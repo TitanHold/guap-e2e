@@ -706,6 +706,19 @@ fn extract_bracket_label_tokens(line: &str, label: &str) -> Vec<String> {
     out
 }
 
+fn is_benign_chrome_pass_verb(text: &str, m_end: usize, matched: &str) -> bool {
+    if !matched.trim().eq_ignore_ascii_case("pass") {
+        return false;
+    }
+    let after_ws = text[m_end..].trim_start();
+    let after_quote = after_ws.trim_start_matches(['`', '\'', '"']);
+    if !after_quote.starts_with("--") {
+        return false;
+    }
+    let lower = after_quote.to_ascii_lowercase();
+    !lower.starts_with("--pass")
+}
+
 fn scan_help_text(
     exe: &Path,
     help_text: &str,
@@ -894,7 +907,9 @@ fn scan_help_text(
             }
 
             for m in chrome_new_cred_desc_re.find_iter(line) {
-                if !is_negated_exclusion_at_span(line, m.start(), m.end(), "R4-BASELINE-CHROME", m.as_str()) {
+                if !is_benign_chrome_pass_verb(line, m.end(), m.as_str())
+                    && !is_negated_exclusion_at_span(line, m.start(), m.end(), "R4-BASELINE-CHROME", m.as_str())
+                {
                     violations.push(R4Violation {
                         category: "baseline_chrome".to_string(),
                         rule_id: "R4-BASELINE-CHROME".to_string(),
@@ -1201,7 +1216,9 @@ fn scan_mcp_payload(
                 }
             }
             for m in chrome_new_cred_desc_re.find_iter(line) {
-                if !is_negated_exclusion_at_span(line, m.start(), m.end(), "R4-BASELINE-CHROME", m.as_str()) {
+                if !is_benign_chrome_pass_verb(line, m.end(), m.as_str())
+                    && !is_negated_exclusion_at_span(line, m.start(), m.end(), "R4-BASELINE-CHROME", m.as_str())
+                {
                     violations.push(R4Violation {
                         category: "baseline_chrome".to_string(),
                         rule_id: "R4-BASELINE-CHROME".to_string(),
@@ -1286,7 +1303,9 @@ fn check_mcp_description_text(
         && !is_exact_baseline_decrypt_prop_desc(tool_name, path_stack, desc)
     {
         for m in chrome_new_cred_desc_re.find_iter(desc) {
-            if !is_negated_exclusion_at_span(desc, m.start(), m.end(), "R4-BASELINE-CHROME", m.as_str()) {
+            if !is_benign_chrome_pass_verb(desc, m.end(), m.as_str())
+                && !is_negated_exclusion_at_span(desc, m.start(), m.end(), "R4-BASELINE-CHROME", m.as_str())
+            {
                 violations.push(R4Violation {
                     category: "baseline_chrome".to_string(),
                     rule_id: "R4-BASELINE-CHROME".to_string(),

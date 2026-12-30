@@ -641,6 +641,22 @@ pub(crate) fn compute_block_comment_negated(
         .collect()
 }
 
+pub(crate) fn read_source_text_lossy(path: &Path) -> Result<String> {
+    let bytes = fs::read(path).with_context(|| format!("reading {}", path.display()))?;
+    if let Some(rest) = bytes.strip_prefix(&[0xFF, 0xFE]) {
+        let units: Vec<u16> = rest.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect();
+        return Ok(String::from_utf16_lossy(&units));
+    }
+    if let Some(rest) = bytes.strip_prefix(&[0xFE, 0xFF]) {
+        let units: Vec<u16> = rest.as_chunks::<2>().0.iter().map(|c| u16::from_be_bytes(*c)).collect();
+        return Ok(String::from_utf16_lossy(&units));
+    }
+    if let Some(rest) = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
+        return Ok(String::from_utf8_lossy(rest).into_owned());
+    }
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
 pub fn scan_fs(guap_root: &Path, registry: &RuleRegistry) -> Result<FsScanStats> {
     scan_fs_with_excludes(guap_root, registry, &HashSet::new())
 }
@@ -717,7 +733,7 @@ pub fn scan_fs_with_excludes(
 
         if file_name.eq_ignore_ascii_case("Cargo.toml") {
             files_scanned += 1;
-            let content = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+            let content = read_source_text_lossy(path)?;
             scan_cargo_toml(
                 path,
                 &rel_norm,
@@ -733,7 +749,7 @@ pub fn scan_fs_with_excludes(
         match ext.as_str() {
             "rs" => {
                 files_scanned += 1;
-                let content = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+                let content = read_source_text_lossy(path)?;
                 scan_rust_file(
                     path,
                     guap_root,
@@ -751,28 +767,28 @@ pub fn scan_fs_with_excludes(
             }
             "py" => {
                 files_scanned += 1;
-                let content = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+                let content = read_source_text_lossy(path)?;
                 scan_python_file(path, &content, registry, &mut violations);
             }
             "ps1" => {
                 files_scanned += 1;
-                let content = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+                let content = read_source_text_lossy(path)?;
                 scan_shell_or_ps1_file(path, true, &content, registry, &mut violations);
             }
             "sh" => {
                 files_scanned += 1;
-                let content = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+                let content = read_source_text_lossy(path)?;
                 scan_shell_or_ps1_file(path, false, &content, registry, &mut violations);
             }
             "c" | "h" | "ts" | "js" => {
                 files_scanned += 1;
-                let content = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+                let content = read_source_text_lossy(path)?;
                 let is_js_ts = matches!(ext.as_str(), "ts" | "js");
                 scan_c_like_file(path, ext.as_str(), is_js_ts, &content, registry, &mut violations);
             }
             "json" => {
                 files_scanned += 1;
-                let content = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+                let content = read_source_text_lossy(path)?;
                 scan_json_file(path, &content, registry, &mut violations);
             }
             _ => {}
@@ -791,8 +807,7 @@ pub fn scan_fs_with_excludes(
             ));
         }
         if crypto_path.is_file() {
-            let crypto_src =
-                fs::read_to_string(&crypto_path).with_context(|| format!("reading {}", crypto_path.display()))?;
+            let crypto_src = read_source_text_lossy(&crypto_path)?;
             let has_crypt_unprotect = crypto_src.contains("CryptUnprotectData");
             let dpapi_decrypted = check_crypto_rs_decrypts_dpapi(&crypto_src);
             if dpapi_decrypted {
@@ -1324,6 +1339,41 @@ mod tests {
         assert!(
             !lit_lines.contains(&Some(8)),
             "real comment after closing ''' must be allowed to negate, got {lit_violations:?}"
+        );
+    }
+
+    #[test]
+    fn scan_fs_decodes_utf16le_bom_ps1_without_crashing() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let clean_ps1 = dir.path().join("clean.ps1");
+        let mut clean_bytes = vec![0xFFu8, 0xFEu8];
+        for u in "Write-Output 'ok'\r\n".encode_utf16() {
+            clean_bytes.extend_from_slice(&u.to_le_bytes());
+        }
+        fs::write(&clean_ps1, clean_bytes).unwrap();
+
+        let bad_ps1 = dir.path().join("bad.ps1");
+        let mut bad_bytes = vec![0xFFu8, 0xFEu8];
+        for u in "Invoke-Expression WebBrowserPassView\r\n".encode_utf16() {
+            bad_bytes.extend_from_slice(&u.to_le_bytes());
+        }
+        fs::write(&bad_ps1, bad_bytes).unwrap();
+
+        let registry = RuleRegistry::compile().unwrap();
+        let stats = scan_fs(dir.path(), &registry).unwrap();
+        assert_eq!(stats.files_scanned, 2);
+        assert!(
+            stats
+                .violations
+                .iter()
+                .any(|v| v.path == bad_ps1 && v.rule_id == "R4-CRED-02"),
+            "UTF-16LE BOM script must still be scanned for R4 violations: {:?}",
+            stats.violations
+        );
+        assert!(
+            !stats.violations.iter().any(|v| v.path == clean_ps1),
+            "clean UTF-16LE BOM script must pass: {:?}",
+            stats.violations
         );
     }
 }

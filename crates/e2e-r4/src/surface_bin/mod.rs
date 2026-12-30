@@ -1,5 +1,5 @@
 mod pe_inspect;
-mod symbols;
+pub(crate) mod symbols;
 
 use self::pe_inspect::*;
 use self::symbols::*;

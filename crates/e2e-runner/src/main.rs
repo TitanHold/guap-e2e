@@ -438,6 +438,47 @@ fn format_test_ready_markdown(report: &UnifiedE2eReport) -> String {
     md
 }
 
+const CANONICAL_GUAP_REPOS: &[&str] = &[
+    "guap",
+    "guap-kit",
+    "guap-e2e",
+    "forensics2rust",
+    "sys2rust",
+    "net2rust",
+    "fs2rust",
+    "winctl2rust",
+    "mail2rust",
+    "mail2mail",
+    "chrome2rust",
+    "android2rust",
+    "robocopy2rust",
+    "guap.ca",
+    "guap-code",
+];
+
+fn resolve_r4_excludes(guap_root: &Path, target: TargetWorkspace, explicit_excludes: &[String]) -> Result<Vec<String>> {
+    let mut excludes = explicit_excludes.to_vec();
+    if target == TargetWorkspace::All
+        && guap_root.join("guap-kit").join("Cargo.toml").is_file()
+        && guap_root.join("guap").join("Cargo.toml").is_file()
+        && let Ok(entries) = std::fs::read_dir(guap_root)
+    {
+        for ent in entries.flatten() {
+            if !ent.path().is_dir() {
+                continue;
+            }
+            let name = ent.file_name().to_string_lossy().into_owned();
+            if CANONICAL_GUAP_REPOS.iter().any(|g| g.eq_ignore_ascii_case(&name)) {
+                continue;
+            }
+            if !e2e_r4::is_prohibited_dir_name(&name)? {
+                excludes.push(name);
+            }
+        }
+    }
+    Ok(excludes)
+}
+
 fn execute_plan(plan: &ResolvedPlan) -> Result<UnifiedE2eReport> {
     let mut _temp_guard: Option<TempDir> = None;
     let (fixture_verification, tier_report) = if plan.run_tiers {
@@ -456,13 +497,14 @@ fn execute_plan(plan: &ResolvedPlan) -> Result<UnifiedE2eReport> {
     };
 
     let r4_report = if plan.run_r4 {
+        let effective_excludes = resolve_r4_excludes(&plan.guap_root, plan.target, &plan.exclude_dirs)?;
         Some(run_r4_scan_with_excludes(
             &R4ScanConfig {
                 guap_root: plan.guap_root.clone(),
                 scan_binaries: true,
                 scan_cli_mcp: true,
             },
-            &plan.exclude_dirs,
+            &effective_excludes,
         )?)
     } else {
         None
@@ -724,5 +766,27 @@ mod tests {
         .unwrap();
         let plan = resolve_plan(args).unwrap();
         assert_eq!(plan.exclude_dirs, vec!["local-scratch", "vendor-tmp"]);
+    }
+
+    #[test]
+    fn resolve_r4_excludes_skips_unrelated_siblings_but_keeps_prohibited_dirs() {
+        let td = TempDir::new().unwrap();
+        std::fs::create_dir_all(td.path().join("guap-kit")).unwrap();
+        std::fs::write(td.path().join("guap-kit/Cargo.toml"), "[workspace]\n").unwrap();
+        std::fs::create_dir_all(td.path().join("guap")).unwrap();
+        std::fs::write(td.path().join("guap/Cargo.toml"), "[workspace]\n").unwrap();
+        std::fs::create_dir_all(td.path().join("file-corpus")).unwrap();
+        std::fs::create_dir_all(td.path().join("titanhold-level")).unwrap();
+        std::fs::create_dir_all(td.path().join("cred2rust")).unwrap();
+
+        let excludes = resolve_r4_excludes(td.path(), TargetWorkspace::All, &[]).unwrap();
+        assert!(excludes.iter().any(|e| e == "file-corpus"));
+        assert!(excludes.iter().any(|e| e == "titanhold-level"));
+        assert!(!excludes.iter().any(|e| e == "guap"));
+        assert!(!excludes.iter().any(|e| e == "guap-kit"));
+        assert!(
+            !excludes.iter().any(|e| e == "cred2rust"),
+            "prohibited R4 dir names must never be auto-excluded: {excludes:?}"
+        );
     }
 }
