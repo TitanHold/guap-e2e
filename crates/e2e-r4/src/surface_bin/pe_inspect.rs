@@ -90,7 +90,7 @@ pub(crate) fn read_cstr_at(f: &mut File, file_len: u64, off: u64, max_len: usize
         return None;
     }
     f.seek(SeekFrom::Start(off)).ok()?;
-    let to_read = max_len.min((file_len - off) as usize);
+    let to_read = usize::try_from(file_len - off).unwrap_or(max_len).min(max_len);
     let mut buf = vec![0u8; to_read];
     f.read_exact(&mut buf).ok()?;
     if let Some(nul) = buf.iter().position(|&c| c == 0) {
@@ -107,7 +107,7 @@ pub(crate) fn pe_has_non_winsafe_wpm_call_sites(bin_path: &Path) -> Result<bool>
         // Fail closed: cannot verify a truncated/non-PE binary importing WriteProcessMemory.
         return Ok(true);
     }
-    let hdr_read_len = file_len.min(16384) as usize;
+    let hdr_read_len = usize::try_from(file_len).unwrap_or(16384).min(16384);
     let mut hdr = vec![0u8; hdr_read_len];
     f.read_exact(&mut hdr)?;
     if &hdr[0..2] != b"MZ" {
@@ -401,15 +401,19 @@ pub(crate) fn pe_has_non_winsafe_wpm_call_sites(bin_path: &Path) -> Result<bool>
         let sec_end = sec_start.saturating_add(sec.raw_size as u64).min(file_len);
         let mut off = sec_start;
         while off < sec_end {
-            let chunk_len = ((sec_end - off) as usize).min(CHUNK_SIZE);
-            let read_len = ((sec_end - off) as usize).min(chunk_len + 64);
+            let chunk_len = usize::try_from(sec_end - off).unwrap_or(CHUNK_SIZE).min(CHUNK_SIZE);
+            let read_len = usize::try_from(sec_end - off)
+                .unwrap_or(chunk_len + 64)
+                .min(chunk_len + 64);
             f.seek(SeekFrom::Start(off))?;
             f.read_exact(&mut data_buf[..read_len])?;
             let bytes = &data_buf[..read_len];
-            let base_rva = sec.virtual_addr.saturating_add((off - sec_start) as u32);
+            let base_rva = sec
+                .virtual_addr
+                .saturating_add(u32::try_from(off - sec_start).unwrap_or(u32::MAX));
             for i in 0..chunk_len {
                 if i + wpm_needle.len() <= read_len && &bytes[i..i + wpm_needle.len()] == wpm_needle {
-                    let str_rva = base_rva.saturating_add(i as u32);
+                    let str_rva = base_rva.saturating_add(u32::try_from(i).unwrap_or(u32::MAX));
                     if !wpm_str_rvas.contains(&str_rva) {
                         wpm_str_rvas.push(str_rva);
                     }
@@ -446,15 +450,19 @@ pub(crate) fn pe_has_non_winsafe_wpm_call_sites(bin_path: &Path) -> Result<bool>
         let sec_end = sec_start.saturating_add(sec.raw_size as u64).min(file_len);
         let mut off = sec_start;
         while off < sec_end {
-            let chunk_len = ((sec_end - off) as usize).min(CHUNK_SIZE);
-            let read_len = ((sec_end - off) as usize).min(chunk_len + 16);
+            let chunk_len = usize::try_from(sec_end - off).unwrap_or(CHUNK_SIZE).min(CHUNK_SIZE);
+            let read_len = usize::try_from(sec_end - off)
+                .unwrap_or(chunk_len + 16)
+                .min(chunk_len + 16);
             f.seek(SeekFrom::Start(off))?;
             f.read_exact(&mut text_buf[..read_len])?;
             let bytes = &text_buf[..read_len];
-            let base_rva = sec.virtual_addr.saturating_add((off - sec_start) as u32);
+            let base_rva = sec
+                .virtual_addr
+                .saturating_add(u32::try_from(off - sec_start).unwrap_or(u32::MAX));
 
             for i in 0..chunk_len {
-                let insn_rva = base_rva.saturating_add(i as u32);
+                let insn_rva = base_rva.saturating_add(u32::try_from(i).unwrap_or(u32::MAX));
                 let in_thunk = wpm_thunk_rva.is_some_and(|t| insn_rva >= t && insn_rva < t.saturating_add(8));
                 let in_winsafe = winsafe_wpm_ranges
                     .iter()
@@ -512,11 +520,11 @@ mod tests {
         let sec_tbl_end = pe_off + 24 + opt_hdr_size + (num_sections as usize) * 40;
         let mut buf = vec![0u8; sec_tbl_end.max(0x200)];
         buf[0..2].copy_from_slice(b"MZ");
-        buf[0x3C..0x40].copy_from_slice(&(pe_off as u32).to_le_bytes());
+        buf[0x3C..0x40].copy_from_slice(&u32::try_from(pe_off).unwrap().to_le_bytes());
         buf[pe_off..pe_off + 4].copy_from_slice(b"PE\0\0");
         buf[pe_off + 4..pe_off + 6].copy_from_slice(&machine.to_le_bytes());
         buf[pe_off + 6..pe_off + 8].copy_from_slice(&num_sections.to_le_bytes());
-        buf[pe_off + 20..pe_off + 22].copy_from_slice(&(opt_hdr_size as u16).to_le_bytes());
+        buf[pe_off + 20..pe_off + 22].copy_from_slice(&u16::try_from(opt_hdr_size).unwrap().to_le_bytes());
         buf[pe_off + 24..pe_off + 26].copy_from_slice(&opt_magic.to_le_bytes());
         let path = dir.join(name);
         std::fs::write(&path, &buf).unwrap();

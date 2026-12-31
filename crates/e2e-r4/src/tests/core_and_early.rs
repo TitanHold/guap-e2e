@@ -795,7 +795,7 @@ mod tests {
     let mut pe = vec![0u8; 0x600];
     pe[0..2].copy_from_slice(b"MZ");
     let pe_off = 0x80usize;
-    pe[0x3C..0x40].copy_from_slice(&(pe_off as u32).to_le_bytes());
+    pe[0x3C..0x40].copy_from_slice(&u32::try_from(pe_off).unwrap().to_le_bytes());
     pe[pe_off..pe_off + 4].copy_from_slice(b"PE\0\0");
     pe[pe_off + 4..pe_off + 6].copy_from_slice(&0x8664u16.to_le_bytes()); // x86_64
     pe[pe_off + 6..pe_off + 8].copy_from_slice(&2u16.to_le_bytes()); // 2 sections (.rdata, .text)
@@ -834,7 +834,7 @@ mod tests {
     pe[0x404..0x408].copy_from_slice(&4u32.to_le_bytes()); // string table offset 4
     pe[0x40C..0x40E].copy_from_slice(&2i16.to_le_bytes()); // section 2 (.text)
     let sym_name = b"_RNvCsabc12_7winsafe6kernel7handles8hprocess8HPROCESS18WriteProcessMemory\0";
-    let str_tbl_len = (4 + sym_name.len()) as u32;
+    let str_tbl_len = u32::try_from(4 + sym_name.len()).unwrap();
     pe[str_tbl_off..str_tbl_off + 4].copy_from_slice(&str_tbl_len.to_le_bytes());
     pe[str_tbl_off + 4..str_tbl_off + 4 + sym_name.len()].copy_from_slice(sym_name);
     let markers = b"7winsafe4user7handles5hhook\0SetWindowsHookExW\x007winsafe6kernel7handles8hprocess\0WriteProcessMemory\0QUEUE_USER_APC_FLAGS\0";

@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use std::collections::BTreeSet;
 
 use e2e_tiers::catalog::{all_items, catalog_checks, feature_groups, validate_catalog_invariants};
