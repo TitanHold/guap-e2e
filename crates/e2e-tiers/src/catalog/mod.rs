@@ -93,19 +93,6 @@ pub static FEATURE_GROUPS: &[FeatureGroupDef] = &[
         mutating_action: None,
     },
     FeatureGroupDef {
-        id: "FG-03",
-        name: "guap-gui-win32",
-        workspace: TargetWorkspace::GuapKit,
-        domain_crate: "guap-gui-win32",
-        cli_group: "guap-gui-win32",
-        fixture_kind: FixtureKind::SysFs,
-        items: FG03_ITEMS,
-        mutating_tool_hint: None,
-        cli_export: CliExportStyle::Standard,
-        cli_live: CliLiveStyle::LiveFlag,
-        mutating_action: None,
-    },
-    FeatureGroupDef {
         id: "FG-04",
         name: "guap-gui-iced",
         workspace: TargetWorkspace::GuapKit,
@@ -609,12 +596,12 @@ fn leak_str(s: String) -> &'static str {
 }
 
 static CATALOG_CHECKS: LazyLock<Vec<CatalogCheckDef>> = LazyLock::new(|| {
-    let mut checks = Vec::with_capacity(396);
+    let mut checks = Vec::with_capacity(385);
 
     for fg in FEATURE_GROUPS {
         let req = required_for_workspace(fg.workspace);
         match fg.id {
-            "FG-01" | "FG-02" | "FG-03" | "FG-04" | "FG-05" => {
+            "FG-01" | "FG-02" | "FG-04" | "FG-05" => {
                 let t1_defs = [
                     (
                         "01",
@@ -658,7 +645,7 @@ static CATALOG_CHECKS: LazyLock<Vec<CatalogCheckDef>> = LazyLock::new(|| {
                         "CSV formula / HTML XSS / Markdown pipe boundary",
                         "injection_escape",
                     ),
-                    ("04", "missing path / headless / ComCtl boundary", "missing_or_headless"),
+                    ("04", "missing path / headless boundary", "missing_or_headless"),
                     (
                         "05",
                         "invalid JSON-RPC / ReadOnlyOnly -32003 boundary",
@@ -687,7 +674,7 @@ static CATALOG_CHECKS: LazyLock<Vec<CatalogCheckDef>> = LazyLock::new(|| {
                     ),
                     (
                         "02",
-                        "catalog completeness (396 checks, 34 groups, 236 items)",
+                        "catalog completeness (385 checks, 33 groups, 235 items)",
                         CheckKind::E2eCatalogCompleteness,
                     ),
                     (
@@ -937,14 +924,6 @@ static CATALOG_CHECKS: LazyLock<Vec<CatalogCheckDef>> = LazyLock::new(|| {
             TargetWorkspace::GuapKit,
             WS_GUAP_KIT,
             "7-format export + SHA-256/512 Merkle CustodyManifest verification",
-        ),
-        (
-            "T3-05",
-            "FG-03",
-            "guap-gui-win32",
-            TargetWorkspace::GuapKit,
-            WS_GUAP_KIT,
-            "guap-gui-win32 TableProvider binding & ComCtl v6 manifest check",
         ),
         (
             "T3-06",
@@ -1404,7 +1383,7 @@ pub fn all_items() -> Vec<&'static ItemSpec> {
 
 pub fn validate_catalog_invariants() -> anyhow::Result<()> {
     let groups = feature_groups();
-    ensure!(groups.len() == 34, "expected 34 feature groups, got {}", groups.len());
+    ensure!(groups.len() == 33, "expected 33 feature groups, got {}", groups.len());
 
     let mut group_ids = BTreeSet::new();
     let mut item_names = BTreeSet::new();
@@ -1427,14 +1406,14 @@ pub fn validate_catalog_invariants() -> anyhow::Result<()> {
         }
     }
     ensure!(
-        item_names.len() == 236,
-        "expected 236 unique items, got {}",
+        item_names.len() == 235,
+        "expected 235 unique items, got {}",
         item_names.len()
     );
 
     let checks = catalog_checks();
     ensure!(checks.len() >= 356, "expected >= 356 checks, got {}", checks.len());
-    ensure!(checks.len() == 396, "expected 396 checks, got {}", checks.len());
+    ensure!(checks.len() == 385, "expected 385 checks, got {}", checks.len());
 
     let mut check_ids = BTreeSet::new();
     let mut t1 = 0usize;
@@ -1450,9 +1429,9 @@ pub fn validate_catalog_invariants() -> anyhow::Result<()> {
             Tier::Tier4 => t4 += 1,
         }
     }
-    ensure!(t1 == 170, "expected 170 Tier 1 checks, got {t1}");
-    ensure!(t2 == 170, "expected 170 Tier 2 checks, got {t2}");
-    ensure!(t3 == 37, "expected 37 Tier 3 checks, got {t3}");
+    ensure!(t1 == 165, "expected 165 Tier 1 checks, got {t1}");
+    ensure!(t2 == 165, "expected 165 Tier 2 checks, got {t2}");
+    ensure!(t3 == 36, "expected 36 Tier 3 checks, got {t3}");
     ensure!(t4 == 19, "expected 19 Tier 4 checks, got {t4}");
 
     Ok(())

@@ -18,7 +18,7 @@ Part of the **GUAP** Ecosystem (`guap.ca`) • [**Ecosystem Hub: https://guap.ca
 [![Workspace: 4 Crates](https://img.shields.io/badge/Workspace-4%20Crates-emerald.svg)](Cargo.toml)
 [![CI](https://github.com/TitanHold/guap-e2e/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/TitanHold/guap-e2e/actions/workflows/ci.yml)
 
-**`guap-e2e`** is the standalone cross-workspace verification harness spanning all **13 GUAP public code workspaces** (`guap`, `guap-kit`, `guap-e2e`, `forensics2rust`, `chrome2rust`, `mail2rust`, `mail2mail`, `android2rust`, `winctl2rust`, `net2rust`, `sys2rust`, `fs2rust`, and `robocopy2rust`). It deterministically materializes **79 valid and corrupt binary fixtures**, executes **396 opaque-box checks across Tiers 1–4**, runs a **56-rule automated R4 exclusion/security scanner** (`0` violations) across source/script trees (`.rs`, `.py`, `.ps1`, `.sh`, `.c`, `.h`, `.ts`, `.js`), Rust ASTs, compiled **PE and ELF** binaries (`ASCII` + `UTF-16LE`; parser also handles Mach-O fixtures), CLIs, and MCP servers, and emits signed verification artifacts (`TEST_READY.md` & JSON reports).
+**`guap-e2e`** is the standalone cross-workspace verification harness spanning all **13 GUAP public code workspaces** (`guap`, `guap-kit`, `guap-e2e`, `forensics2rust`, `chrome2rust`, `mail2rust`, `mail2mail`, `android2rust`, `winctl2rust`, `net2rust`, `sys2rust`, `fs2rust`, and `robocopy2rust`). It deterministically materializes **79 valid and corrupt binary fixtures**, executes **385 opaque-box checks across Tiers 1–4**, runs a **56-rule automated R4 exclusion/security scanner** (`0` violations) across source/script trees (`.rs`, `.py`, `.ps1`, `.sh`, `.c`, `.h`, `.ts`, `.js`), Rust ASTs, compiled **PE and ELF** binaries (`ASCII` + `UTF-16LE`; parser also handles Mach-O fixtures), CLIs, and MCP servers, and emits signed verification artifacts (`TEST_READY.md` & JSON reports).
 
 ---
 
@@ -31,7 +31,7 @@ guap-e2e/
 ├── LICENSE                     # Apache-2.0 License
 └── crates/
     ├── e2e-fixtures/           # Materializes & SHA-256/structurally verifies 79 deterministic fixtures
-    ├── e2e-tiers/              # 396-check 4-tier runner, MCP JSON-RPC client, RFC-4180/Merkle verifiers & mock-guap-suite
+    ├── e2e-tiers/              # 385-check 4-tier runner, MCP JSON-RPC client, RFC-4180/Merkle verifiers & mock-guap-suite
     ├── e2e-r4/                 # 56-rule R4 compliance scanner (FS/scripts, AST, PE/ELF/Mach-O ASCII/UTF-16LE binaries, CLI & MCP probes)
     └── e2e-runner/             # Unified `guap-e2e` CLI binary & TEST_READY.md gate generator
 ```
@@ -54,14 +54,14 @@ Every fixture is generated deterministically in code with valid checksums, magic
 
 ---
 
-## 4-Tier 396-Check Matrix (`e2e-tiers`)
+## 4-Tier 385-Check Matrix (`e2e-tiers`)
 
-| Tier | Checks | Scope Across 34 Feature Groups (236 Items) |
+| Tier | Checks | Scope Across 33 Feature Groups (235 Items) |
 |---|---:|---|
-| **Tier 1** | 170 | `cargo check`/`test` per domain crate, CLI `--help` discovery for all 236 items, `mcp --tools` JSON Schema & annotations, live MCP `2024-11-05` `tools/call`, CLI JSON fixtures |
-| **Tier 2** | 170 | Missing paths without panic or clap exit-2, corrupt/truncated fixtures, 0-byte input + invalid `--filter`/`--sort` + invalid flags, non-privileged/missing-hw fallbacks, malformed MCP (`-32700`, `-32602`, `-32601`), schema validation parity (`TableProvider` & `ActionCommand`) |
-| **Tier 3** | 37 | Pairwise CSV RFC-4180 formula neutralization, SHA-256/512 Merkle `CustodyManifest` verification, MCP `ReadOnlyOnly` `-32003` gates (enforced before `-32602` schema errors), `guap/rollback` contract & `usb-forensics` lockouts, R4 Wi-Fi `<keyMaterial>` redaction checks |
-| **Tier 4** | 19 | End-to-end scenarios `T4-S01`..`T4-S19`, including multi-workspace correlations (`Mail2Rust`+`Chrome2Rust`, `Sys2Rust`+`Fs2Rust`), flagship `guap` bundle/custody round-trip, `robocopy2rust`, `mail2mail`, and `ComCtl v6` manifest validation across `-win32` crates |
+| **Tier 1** | 165 | `cargo check`/`test` per domain crate, CLI `--help` discovery for all 235 items, `mcp --tools` JSON Schema & annotations, live MCP `2024-11-05` `tools/call`, CLI JSON fixtures |
+| **Tier 2** | 165 | Missing paths without panic or clap exit-2, corrupt/truncated fixtures, 0-byte input + invalid `--filter`/`--sort` + invalid flags, non-privileged/missing-hw fallbacks, malformed MCP (`-32700`, `-32602`, `-32601`), schema validation parity (`TableProvider` & `ActionCommand`) |
+| **Tier 3** | 36 | Pairwise CSV RFC-4180 formula neutralization, SHA-256/512 Merkle `CustodyManifest` verification, MCP `ReadOnlyOnly` `-32003` gates (enforced before `-32602` schema errors), `guap/rollback` contract & `usb-forensics` lockouts, R4 Wi-Fi `<keyMaterial>` redaction checks |
+| **Tier 4** | 19 | End-to-end scenarios `T4-S01`..`T4-S19`, including multi-workspace correlations (`Mail2Rust`+`Chrome2Rust`, `Sys2Rust`+`Fs2Rust`), flagship `guap` bundle/custody round-trip, `robocopy2rust`, `mail2mail`, and `guap-gui-iced` downstream crate validation across all 10 `*-iced` crates |
 
 ### Integration Test Suites (`e2e-tiers/tests/`)
 - **`schema_and_rollback.rs`**: Verifies `validate_against_schema()` subset coverage, `-32003` precedence before `-32602` across both `ActionCommand` and `TableProvider` dispatch, the `guap/rollback` JSON-RPC contract, and `SuiteWorkbenchHost` / `GuapShellState` undo guards.
@@ -115,7 +115,7 @@ cargo test --offline --workspace
 
 ## Live-Host & USB-Forensics Verification (Tier 1–4 Implemented)
 
-See the flagship [GUAP Roadmap](https://github.com/TitanHold/guap/blob/main/ROADMAP.md) for the full Dual-Mode architecture. Implemented `guap-e2e` Tier 1–4 verification (`396` checks across `79` fixtures and `56` R4 rules):
+See the flagship [GUAP Roadmap](https://github.com/TitanHold/guap/blob/main/ROADMAP.md) for the full Iced (`tiny-skia`) architecture. Implemented `guap-e2e` Tier 1–4 verification (`385` checks across `79` fixtures and `56` R4 rules):
 
 - **Catalog Parity Across Target Modes:** Validates `target_mode` (`live-host` | `offline-artifact` | `dual`) registration across all `329` MCP tools and `10` domain suites.
 - **Read-Only Refusal (`-32003`) Enforcement:** Verifies mutating tools fail closed with JSON-RPC `-32003` when executed under `--profile usb-forensics`.
@@ -128,7 +128,7 @@ See the flagship [GUAP Roadmap](https://github.com/TitanHold/guap/blob/main/ROAD
 Explore the full [`guap-e2e` Project Wiki](https://github.com/TitanHold/guap-e2e/wiki):
 - [Architecture](https://github.com/TitanHold/guap-e2e/wiki/Architecture)
 - [Synthetic Fixtures (79 Catalog)](https://github.com/TitanHold/guap-e2e/wiki/Synthetic-Fixtures-79-Catalog)
-- [Four-Tier 396-Check Matrix](https://github.com/TitanHold/guap-e2e/wiki/Four-Tier-396-Check-Matrix)
+- [Four-Tier 385-Check Matrix](https://github.com/TitanHold/guap-e2e/wiki/Four-Tier-396-Check-Matrix)
 - [R4 Compliance Scanner (56 Rules)](https://github.com/TitanHold/guap-e2e/wiki/R4-Compliance-Scanner)
 - [CLI Reference & `TEST_READY.md` Gate](https://github.com/TitanHold/guap-e2e/wiki/CLI-Reference-and-TEST-READY-Gate)
 - [Building, Testing & CI/CD](https://github.com/TitanHold/guap-e2e/wiki/Building-Testing-and-CI-CD)

@@ -28,20 +28,6 @@ pub(crate) static FG02_ITEMS: &[ItemSpec] = &[item!(
     McpArgsKind::EmptyObject,
     true
 )];
-pub(crate) static FG03_ITEMS: &[ItemSpec] = &[item!(
-    "guap-gui-win32",
-    "FG-03",
-    TargetWorkspace::GuapKit,
-    &[],
-    "guap_gui_win32",
-    FixtureKind::SysFs,
-    "sample_data.csv",
-    None,
-    false,
-    CliInputStyle::InputFlag,
-    McpArgsKind::EmptyObject,
-    true
-)];
 pub(crate) static FG04_ITEMS: &[ItemSpec] = &[item!(
     "guap-gui-iced",
     "FG-04",

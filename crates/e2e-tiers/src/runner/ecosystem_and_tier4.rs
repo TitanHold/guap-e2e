@@ -825,23 +825,24 @@ pub(crate) fn verify_downstream_gui_wiring(guap_root: &Path) -> anyhow::Result<u
         "guap",
     ];
     for suite in suites {
-        let win32_dir = guap_root.join(suite).join("crates").join(format!("{suite}-win32"));
-        if win32_dir.join("Cargo.toml").is_file() {
-            let manifest_path = win32_dir.join("app.manifest");
+        let suite_root = guap_root.join(suite);
+        if suite_root.join("Cargo.toml").is_file() {
+            let iced_cargo_path = suite_root
+                .join("crates")
+                .join(format!("{suite}-iced"))
+                .join("Cargo.toml");
             ensure!(
-                manifest_path.is_file(),
-                "{}-win32 missing app.manifest at {}",
+                iced_cargo_path.is_file(),
+                "{}-iced missing Cargo.toml at {}",
                 suite,
-                manifest_path.display()
+                iced_cargo_path.display()
             );
-            let manifest_txt = std::fs::read_to_string(&manifest_path)?;
+            let iced_cargo = std::fs::read_to_string(&iced_cargo_path)?;
             ensure!(
-                manifest_txt.contains("Microsoft.Windows.Common-Controls") && manifest_txt.contains("6.0.0.0"),
-                "{}-win32 app.manifest missing ComCtl v6 6.0.0.0 entry",
+                iced_cargo.contains("guap-gui-iced"),
+                "{}-iced Cargo.toml missing guap-gui-iced dependency",
                 suite
             );
-            let build_rs = win32_dir.join("build.rs");
-            ensure!(build_rs.is_file(), "{}-win32 missing build.rs manifest embedder", suite);
             verified_crates += 1;
         }
     }
@@ -865,50 +866,22 @@ pub(crate) fn run_tier4_scenario(
         );
 
         let guap_kit_root = session.workspace_dir(TargetWorkspace::GuapKit);
-        for krate in [
-            "guap-table",
-            "guap-export",
-            "guap-gui-win32",
-            "guap-gui-iced",
-            "guap-mcp",
-        ] {
+        for krate in ["guap-table", "guap-export", "guap-gui-iced", "guap-mcp"] {
             let cargo_toml = guap_kit_root.join("crates").join(krate).join("Cargo.toml");
             ensure!(cargo_toml.is_file(), "T4-S16 missing {}", cargo_toml.display());
         }
-        let win32_cargo =
-            std::fs::read_to_string(guap_kit_root.join("crates").join("guap-gui-win32").join("Cargo.toml"))?;
-        ensure!(
-            win32_cargo.contains("native-host"),
-            "T4-S16 guap-gui-win32 Cargo.toml missing native-host feature"
-        );
 
-        let downstream_win32_count = verify_downstream_gui_wiring(&cfg.guap_root)?;
+        let downstream_iced_count = verify_downstream_gui_wiring(&cfg.guap_root)?;
 
         let cargo_summary = if cfg.skip_cargo_build {
             "skip_cargo_build=true (workspace cargo tests skipped)".to_string()
         } else {
-            let n_ws = run_guap_kit_cargo_test_checked(
-                session,
-                &["test", "--offline", "--workspace", "--exclude", "guap-gui-win32"],
-                10,
-            )?;
-            let n_w32 = run_guap_kit_cargo_test_checked(
-                session,
-                &[
-                    "test",
-                    "--offline",
-                    "-p",
-                    "guap-gui-win32",
-                    "--no-default-features",
-                    "--lib",
-                ],
-                2,
-            )?;
-            format!("cargo tests passed ({n_ws} workspace + {n_w32} win32)")
+            let n_ws = run_guap_kit_cargo_test_checked(session, &["test", "--offline", "--workspace"], 10)?;
+            format!("cargo tests passed ({n_ws} workspace)")
         };
 
         return Ok(CheckOutcome::Pass(format!(
-            "T4-S16 meta gate verified ({}/{} fixtures, 396 catalog checks, {downstream_win32_count} downstream ComCtl v6 win32 crates, {cargo_summary})",
+            "T4-S16 meta gate verified ({}/{} fixtures, 385 catalog checks, {downstream_iced_count} downstream iced crates, {cargo_summary})",
             fix_report.verified_files, fix_report.total_files
         )));
     }

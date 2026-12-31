@@ -26,7 +26,7 @@ fn create_mock_guap_kit(guap_root: &Path) {
     let kit = guap_root.join("guap-kit");
     write_file(
         &kit.join("Cargo.toml"),
-        "[workspace]\nresolver = \"2\"\nmembers = [\n  \"crates/guap-table\",\n  \"crates/guap-export\",\n  \"crates/guap-gui-win32\",\n  \"crates/guap-gui-iced\",\n  \"crates/guap-mcp\",\n]\n\n[workspace.package]\nedition = \"2024\"\nlicense = \"Apache-2.0\"\n",
+        "[workspace]\nresolver = \"2\"\nmembers = [\n  \"crates/guap-table\",\n  \"crates/guap-export\",\n  \"crates/guap-gui-iced\",\n  \"crates/guap-mcp\",\n]\n\n[workspace.package]\nedition = \"2024\"\nlicense = \"Apache-2.0\"\n",
     );
 
     // 1) guap-table
@@ -90,27 +90,7 @@ fn create_mock_guap_kit(guap_root: &Path) {
          #[test] fn merkle_sha256_and_sha512_vectors_and_write_export() {}\n",
     );
 
-    // 3) guap-gui-win32
-    write_file(
-        &kit.join("crates/guap-gui-win32/Cargo.toml"),
-        "[package]\nname = \"guap-gui-win32\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\
-         [features]\ndefault = [\"native-host\"]\nnative-host = []\n",
-    );
-    write_file(
-        &kit.join("crates/guap-gui-win32/src/lib.rs"),
-        "pub struct Win32TableHostConfig;\n\
-         pub struct Win32GridState;\n\
-         pub fn run_win32_suite() {}\n\
-         pub fn utf16_null_terminated(s: &str) -> Vec<u16> { s.encode_utf16().chain([0]).collect() }\n\
-         #[cfg(test)]\nmod state {\n    #[cfg(test)]\n    mod tests {\n\
-             #[test] fn win32_state_25k_no_cap_filter_sort_and_export() {}\n\
-             #[test] fn utf16_buf_write_empty_exact_and_surrogate_safe() {}\n\
-             #[test] fn win32_cockpit_enforces_preconditions_token_cleanup_and_host_delegation() {}\n\
-             #[test] fn win32_cockpit_ignores_reapprove_on_executed_rolledback_and_rejected_cards() {}\n\
-         }\n}\n",
-    );
-
-    // 4) guap-gui-iced
+    // 3) guap-gui-iced
     write_file(
         &kit.join("crates/guap-gui-iced/Cargo.toml"),
         "[package]\nname = \"guap-gui-iced\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
@@ -130,7 +110,7 @@ fn create_mock_guap_kit(guap_root: &Path) {
         "#[test] fn iced_grid_25k_paginated_and_all_messages_headless() {}\n",
     );
 
-    // 5) guap-mcp
+    // 4) guap-mcp
     write_file(
         &kit.join("crates/guap-mcp/Cargo.toml"),
         "[package]\nname = \"guap-mcp\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
@@ -192,22 +172,17 @@ fn setup_mock_guap_root(place_binaries: bool) -> TempDir {
         let ws_dir = root.path().join(ws);
         write_file(
             &ws_dir.join("Cargo.toml"),
-            &format!("[workspace]\nresolver = \"2\"\nmembers = [\"crates/{ws}-win32\"]\n"),
+            &format!("[workspace]\nresolver = \"2\"\nmembers = [\"crates/{ws}-iced\"]\n"),
         );
-        let win32 = ws_dir.join("crates").join(format!("{ws}-win32"));
+        let iced = ws_dir.join("crates").join(format!("{ws}-iced"));
         write_file(
-            &win32.join("Cargo.toml"),
-            &format!("[package]\nname = \"{ws}-win32\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"),
+            &iced.join("Cargo.toml"),
+            &format!(
+                "[package]\nname = \"{ws}-iced\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\
+                 [dependencies]\nguap-gui-iced = {{ path = \"../../../guap-kit/crates/guap-gui-iced\" }}\n"
+            ),
         );
-        write_file(
-            &win32.join("app.manifest"),
-            "<assembly><dependency><dependentAssembly><assemblyIdentity name=\"Microsoft.Windows.Common-Controls\" version=\"6.0.0.0\" /></dependentAssembly></dependency></assembly>",
-        );
-        write_file(
-            &win32.join("build.rs"),
-            "fn main() { println!(\"cargo:rerun-if-changed=app.manifest\"); }",
-        );
-        write_file(&win32.join("src/lib.rs"), "pub fn init() {}\n");
+        write_file(&iced.join("src/lib.rs"), "pub fn init() {}\n");
 
         if place_binaries {
             let dst = ws_dir.join("target/debug").join(format!("{ws}{exe_suffix}"));
@@ -225,7 +200,7 @@ fn setup_mock_guap_root(place_binaries: bool) -> TempDir {
         let ws_dir = root.path().join(ws);
         write_file(
             &ws_dir.join("Cargo.toml"),
-            &format!("[workspace]\nresolver = \"2\"\nmembers = [\"crates/{domain_crate}\", \"crates/{ws}-win32\"]\n"),
+            &format!("[workspace]\nresolver = \"2\"\nmembers = [\"crates/{domain_crate}\", \"crates/{ws}-iced\"]\n"),
         );
         write_file(&ws_dir.join("metadata.json"), "{\"name\":\"mock\"}\n");
         write_file(&ws_dir.join("mcp.json"), "{\"mcpServers\":{}}\n");
@@ -242,20 +217,15 @@ fn setup_mock_guap_root(place_binaries: bool) -> TempDir {
             "#[cfg(test)]\nmod tests { #[test] fn mock_smoke() {} }\n",
         );
 
-        let win32 = ws_dir.join("crates").join(format!("{ws}-win32"));
+        let iced = ws_dir.join("crates").join(format!("{ws}-iced"));
         write_file(
-            &win32.join("Cargo.toml"),
-            &format!("[package]\nname = \"{ws}-win32\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"),
+            &iced.join("Cargo.toml"),
+            &format!(
+                "[package]\nname = \"{ws}-iced\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\
+                 [dependencies]\nguap-gui-iced = {{ path = \"../../../guap-kit/crates/guap-gui-iced\" }}\n"
+            ),
         );
-        write_file(
-            &win32.join("app.manifest"),
-            "<assembly><dependency><dependentAssembly><assemblyIdentity name=\"Microsoft.Windows.Common-Controls\" version=\"6.0.0.0\" /></dependentAssembly></dependency></assembly>",
-        );
-        write_file(
-            &win32.join("build.rs"),
-            "fn main() { println!(\"cargo:rerun-if-changed=app.manifest\"); }",
-        );
-        write_file(&win32.join("src/lib.rs"), "pub fn init() {}\n");
+        write_file(&iced.join("src/lib.rs"), "pub fn init() {}\n");
 
         if place_binaries {
             let dst = ws_dir.join("target/debug").join(format!("{ws}{exe_suffix}"));
@@ -434,8 +404,8 @@ fn test_positive_full_4tier_run_against_mock_workspaces() {
         .map(|r| format!("{}: {}", r.id, r.message))
         .collect();
     assert!(skips.is_empty(), "Unexpected skips:\n{}", skips.join("\n"));
-    assert_eq!(report.total, 396);
-    assert_eq!(report.passed, 396);
+    assert_eq!(report.total, 385);
+    assert_eq!(report.passed, 385);
     assert_eq!(report.failed, 0);
     assert_eq!(report.skipped, 0);
 }
