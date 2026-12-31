@@ -176,7 +176,7 @@ pub(crate) fn select_cli_mcp_executables_with_excludes(
             .file_stem()
             .map(|s| s.to_string_lossy().to_ascii_lowercase())
             .unwrap_or_default();
-        if stem_lower.ends_with("-win32") || stem_lower.ends_with("-iced") || stem_lower.ends_with("-gui") {
+        if stem_lower.ends_with("-iced") || stem_lower.ends_with("-gui") {
             continue;
         }
         selected.insert(path);

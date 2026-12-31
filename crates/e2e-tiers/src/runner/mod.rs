@@ -172,7 +172,7 @@ pub(crate) fn execute_check(
         CheckKind::E2eCatalogCompleteness => {
             validate_catalog_invariants()?;
             Ok(CheckOutcome::Pass(
-                "396 checks, 34 feature groups, 236/236 unique items verified".to_string(),
+                "385 checks, 33 feature groups, 235/235 unique items verified".to_string(),
             ))
         }
         CheckKind::E2eExportVerifierSelfCheck => run_e2e_export_verifier_self_check(cfg),
@@ -428,12 +428,6 @@ pub(crate) fn run_guap_kit_cargo_baseline(
         crate_toml_path.display(),
         fg.domain_crate
     );
-    if fg.domain_crate == "guap-gui-win32" {
-        ensure!(
-            crate_toml.contains("native-host"),
-            "guap-gui-win32/Cargo.toml missing native-host feature"
-        );
-    }
 
     if !cfg.skip_cargo_build {
         let out = session.run_cargo_cached(&gk_dir, &["check", "--offline", "-p", fg.domain_crate])?;
@@ -443,17 +437,6 @@ pub(crate) fn run_guap_kit_cargo_baseline(
             fg.domain_crate,
             truncate_preview(&out.stderr, 350)
         );
-        if fg.domain_crate == "guap-gui-win32" {
-            let headless = session.run_cargo_cached(
-                &gk_dir,
-                &["check", "--offline", "-p", "guap-gui-win32", "--no-default-features"],
-            )?;
-            ensure!(
-                headless.success(),
-                "cargo check --offline -p guap-gui-win32 --no-default-features failed: {}",
-                truncate_preview(&headless.stderr, 350)
-            );
-        }
         return Ok(CheckOutcome::Pass(format!(
             "{} Cargo.toml baseline + cargo check passed",
             fg.domain_crate
@@ -479,17 +462,6 @@ pub(crate) fn run_guap_kit_cargo_test(
     let (args, min_tests): (&[&str], usize) = match fg.domain_crate {
         "guap-table" => (&["test", "--offline", "-p", "guap-table"], 8),
         "guap-export" => (&["test", "--offline", "-p", "guap-export"], 6),
-        "guap-gui-win32" => (
-            &[
-                "test",
-                "--offline",
-                "-p",
-                "guap-gui-win32",
-                "--no-default-features",
-                "--lib",
-            ],
-            2,
-        ),
         "guap-gui-iced" => (&["test", "--offline", "-p", "guap-gui-iced"], 1),
         "guap-mcp" => (&["test", "--offline", "-p", "guap-mcp"], 5),
         other => bail!("unknown guap-kit crate {other}"),
@@ -543,7 +515,6 @@ pub(crate) fn run_guap_kit_contract_scan(
             "pub fn neutralize_spreadsheet_cell",
             "pub fn compute_merkle_root_sha256",
         ],
-        "guap-gui-win32" => &["pub struct Win32TableHostConfig", "pub struct Win32GridState"],
         "guap-gui-iced" => &["pub struct IcedDataGrid", "pub enum DataGridMessage"],
         "guap-mcp" => &[
             "\"2024-11-05\"",
@@ -634,24 +605,6 @@ pub(crate) fn run_guap_kit_functional_a(
                 "guap-export CSV RFC-4180 + formula neutralization passed ({n})"
             )))
         }
-        "guap-gui-win32" => {
-            let n = run_guap_kit_cargo_test_checked(
-                session,
-                &[
-                    "test",
-                    "--offline",
-                    "-p",
-                    "guap-gui-win32",
-                    "--no-default-features",
-                    "--lib",
-                    "win32_state_25k",
-                ],
-                1,
-            )?;
-            Ok(CheckOutcome::Pass(format!(
-                "guap-gui-win32 25k state/filter/sort/export passed ({n})"
-            )))
-        }
         "guap-gui-iced" => {
             let n = run_guap_kit_cargo_test_checked(
                 session,
@@ -738,24 +691,6 @@ pub(crate) fn run_guap_kit_functional_b(
             )?;
             Ok(CheckOutcome::Pass(format!(
                 "guap-export SHA-256/512 Merkle vectors passed ({n})"
-            )))
-        }
-        "guap-gui-win32" => {
-            let n = run_guap_kit_cargo_test_checked(
-                session,
-                &[
-                    "test",
-                    "--offline",
-                    "-p",
-                    "guap-gui-win32",
-                    "--no-default-features",
-                    "--lib",
-                    "utf16_buf_write",
-                ],
-                1,
-            )?;
-            Ok(CheckOutcome::Pass(format!(
-                "guap-gui-win32 UTF-16 surrogate buffer test passed ({n})"
             )))
         }
         "guap-gui-iced" => {
@@ -908,17 +843,6 @@ pub(crate) fn run_guap_kit_boundary(
             6,
         ),
 
-        ("guap-gui-win32", _) => (
-            &[
-                "test",
-                "--offline",
-                "-p",
-                "guap-gui-win32",
-                "--no-default-features",
-                "--lib",
-            ],
-            4,
-        ),
         ("guap-gui-iced", "rpc_policy_boundary") => {
             let n1 = run_guap_kit_cargo_test_checked(
                 session,
@@ -1239,7 +1163,7 @@ pub(crate) fn run_e2e_harness_workspace_check(cfg: &TierRunConfig) -> anyhow::Re
         "missing fixture_manifest.json under {}",
         cfg.fixtures.root.display()
     );
-    ensure!(feature_groups().len() == 34, "expected 34 feature groups in catalog");
+    ensure!(feature_groups().len() == 33, "expected 33 feature groups in catalog");
     Ok(CheckOutcome::Pass(
         "e2e_harness workspace & fixture_manifest.json verified".to_string(),
     ))

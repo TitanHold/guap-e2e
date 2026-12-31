@@ -333,7 +333,7 @@ pub(crate) fn run_tier3_pairwise(
     session: &mut WorkspaceSession,
 ) -> anyhow::Result<CheckOutcome> {
     match id {
-        "T3-01" | "T3-02" | "T3-03" | "T3-04" | "T3-05" | "T3-06" | "T3-07" | "T3-08" => {
+        "T3-01" | "T3-02" | "T3-03" | "T3-04" | "T3-06" | "T3-07" | "T3-08" => {
             if cfg.skip_cargo_build {
                 return Ok(CheckOutcome::Skip(format!(
                     "{id}: guap-kit runtime cargo test skipped because skip_cargo_build=true"
@@ -428,24 +428,6 @@ pub(crate) fn run_tier3_pairwise(
                     )?;
                     Ok(CheckOutcome::Pass(format!(
                         "T3-04 guap-export 7-format + Merkle CustodyManifest passed ({n})"
-                    )))
-                }
-                "T3-05" => {
-                    let n = run_guap_kit_cargo_test_checked(
-                        session,
-                        &[
-                            "test",
-                            "--offline",
-                            "-p",
-                            "guap-gui-win32",
-                            "--no-default-features",
-                            "--lib",
-                            "win32_state_25k",
-                        ],
-                        1,
-                    )?;
-                    Ok(CheckOutcome::Pass(format!(
-                        "T3-05 guap-gui-win32 25k TableProvider state passed ({n})"
                     )))
                 }
                 "T3-06" => {

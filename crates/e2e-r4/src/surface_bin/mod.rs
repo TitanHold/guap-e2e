@@ -300,7 +300,7 @@ pub(crate) fn scan_single_binary(
     let is_winctl_desktop_bin = is_winctl_bin
         && (matches!(
             stem_lower.as_str(),
-            "winctl2rust" | "winctl2rust-win32" | "winctl2rust-iced" | "winctl2rust-mcp"
+            "winctl2rust" | "winctl2rust-iced" | "winctl2rust-mcp"
         ) || stem_lower.contains("desktop")
             || stem_lower.contains("ctrl_export"));
     let is_debug_bin = path_norm_lower.contains("/debug/");
