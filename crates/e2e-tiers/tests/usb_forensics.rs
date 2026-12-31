@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -173,10 +175,12 @@ fn tier1_sibling_metadata_json_target_mode_contract() {
             "{suite}/metadata.json missing suite-level unavailable_reason_offline key"
         );
 
-        let declared_count =
+        let declared_count = usize::try_from(
             doc.get("mcp_tools_count")
                 .and_then(Value::as_u64)
-                .unwrap_or_else(|| panic!("{suite}/metadata.json missing mcp_tools_count")) as usize;
+                .unwrap_or_else(|| panic!("{suite}/metadata.json missing mcp_tools_count")),
+        )
+        .expect("mcp_tools_count fits usize");
         let tools = doc
             .get("tools")
             .and_then(Value::as_array)

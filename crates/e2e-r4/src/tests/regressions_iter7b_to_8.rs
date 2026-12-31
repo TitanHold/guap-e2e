@@ -126,7 +126,7 @@ fn main() {
         let mut buf = vec![0u8; 0xC00];
         buf[0..2].copy_from_slice(b"MZ");
         let pe_off = 0x80usize;
-        buf[0x3C..0x40].copy_from_slice(&(pe_off as u32).to_le_bytes());
+        buf[0x3C..0x40].copy_from_slice(&u32::try_from(pe_off).unwrap().to_le_bytes());
         buf[pe_off..pe_off + 4].copy_from_slice(b"PE\0\0");
         let coff = pe_off + 4;
         buf[coff..coff + 2].copy_from_slice(&0x8664u16.to_le_bytes());
@@ -187,7 +187,7 @@ fn main() {
         }
 
         if with_symtab {
-            let sym_off = buf.len() as u32;
+            let sym_off = u32::try_from(buf.len()).unwrap();
             let sym_name = b"_RNvNtCs1_7winsafe6kernel7handles8hprocessNtB2_8HPROCESS18WriteProcessMemory\0";
             buf[coff + 8..coff + 12].copy_from_slice(&sym_off.to_le_bytes());
             buf[coff + 12..coff + 16].copy_from_slice(&2u32.to_le_bytes());
@@ -205,7 +205,7 @@ fn main() {
             sym2[14..16].copy_from_slice(&0x20u16.to_le_bytes());
             sym2[16] = 2;
             buf.extend_from_slice(&sym2);
-            let strtab_sz = (4 + sym_name.len()) as u32;
+            let strtab_sz = u32::try_from(4 + sym_name.len()).unwrap();
             buf.extend_from_slice(&strtab_sz.to_le_bytes());
             buf.extend_from_slice(sym_name);
         }

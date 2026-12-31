@@ -60,7 +60,7 @@ pub fn run_tiers(cfg: &TierRunConfig) -> anyhow::Result<TierReport> {
 
         let start = Instant::now();
         let outcome = execute_check(chk, cfg, &mut session);
-        let duration_ms = start.elapsed().as_millis() as u64;
+        let duration_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
 
         match outcome {
             Ok(CheckOutcome::Pass(msg)) => results.push(CheckResult {

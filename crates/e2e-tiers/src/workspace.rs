@@ -108,7 +108,7 @@ pub fn run_command_with_timeout(cmd: &mut Command, timeout: Duration) -> anyhow:
         exit_code: status.code(),
         stdout,
         stderr,
-        duration_ms: start.elapsed().as_millis() as u64,
+        duration_ms: u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX),
     })
 }
 

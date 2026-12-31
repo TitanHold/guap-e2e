@@ -1,3 +1,5 @@
+#![allow(clippy::cast_possible_truncation)]
+
 use super::*;
 
 pub(crate) fn stage_mail_nk2_file() -> anyhow::Result<TempDir> {

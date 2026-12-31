@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use e2e_fixtures::artifacts::decode_ms_xca_huffman;
 use e2e_fixtures::lz4_block::decode_mozlz4;
 use e2e_fixtures::util::rot13;
