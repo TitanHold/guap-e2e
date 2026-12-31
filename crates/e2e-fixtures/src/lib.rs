@@ -335,6 +335,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore = "calls rusqlite C FFI; verified natively")]
     fn test_materialize_all_and_verify_integrity() {
         let dir = TempDir::new().unwrap();
         let fixtures = materialize_all(dir.path()).unwrap();
@@ -349,6 +350,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore = "calls rusqlite C FFI; verified natively")]
     fn test_materialize_determinism_across_tempdirs() {
         let dir_a = TempDir::new().unwrap();
         let dir_b = TempDir::new().unwrap();
@@ -361,6 +363,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore = "calls rusqlite C FFI; verified natively")]
     fn test_materialize_idempotent_on_existing_dir() {
         let dir = TempDir::new().unwrap();
         let f1 = materialize_all(dir.path()).unwrap();
@@ -371,6 +374,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore = "calls rusqlite C FFI; verified natively")]
     fn test_verify_integrity_detects_tampering() {
         let dir = TempDir::new().unwrap();
         let fixtures = materialize_all(dir.path()).unwrap();
@@ -382,6 +386,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore = "calls rusqlite C FFI; verified natively")]
     fn test_verify_integrity_rejects_stray_file() {
         let dir = TempDir::new().unwrap();
         let fixtures = materialize_all(dir.path()).unwrap();
@@ -390,6 +395,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore = "calls rusqlite C FFI; verified natively")]
     fn test_r4_zero_credentials_detects_utf16le_violation() {
         let dir = TempDir::new().unwrap();
         let fixtures = materialize_all(dir.path()).unwrap();
@@ -399,6 +405,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore = "calls rusqlite C FFI; verified natively")]
     fn test_verify_integrity_rejects_manifest_path_traversal() {
         let outer = TempDir::new().unwrap();
         let outside = outer.path().join("outside.txt");
